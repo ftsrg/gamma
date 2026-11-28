@@ -1156,6 +1156,7 @@ class ComponentTransformer {
 		// Internal event handling not required - event dispatch will tend to the addition
 		
 		if (isTopInPackage) {
+			// Top adapter with this optimization cannot have internal ports
 			val inEventAction = xSts.inEventTransition
 			// Deleting synchronous event assignments
 			val xStsSynchronousInEventVariables = xSts.variableGroups
@@ -1181,8 +1182,9 @@ class ComponentTransformer {
 			val allXStsInputEventVariables = storedEvents
 					.flatMap[it.value.getInputEventVariables(it.key)].toList
 			
+			val addInputElseBranch = false // False, as in those cases the AA will not run
 			val randomActions = createChoiceActionForRandomValues(
-					messageQueue.name + "_" + messageQueue.hashCode.abs, min, max + 1 + 1 /* exclusive '1' + else branch '1' */)
+					messageQueue.name + "_" + messageQueue.hashCode.abs, min, max + 1 + (addInputElseBranch ? 1 : 0) /* exclusive '1' + else branch '1' or '0' */)
 			val storageAction = randomActions.key
 			newInEventAction.actions += storageAction
 			val choiceAction = randomActions.value
@@ -1216,9 +1218,12 @@ class ComponentTransformer {
 					}
 				}
 			}
-			// Else branch (no valid input to/from the queue)
-			branchActions.last.appendToAction(
-					allXStsInputEventVariables.createVariableResetActions)
+			// Else branch (no valid input to/from the queue) - introduced by Commit 'b5add80' 'Fix top AA environment event queue handling with else branch'
+			// But with no input events, the adapter cannot run (see generated code)... Also, there are no internal events
+			if (addInputElseBranch) {
+				branchActions.last.appendToAction(
+						allXStsInputEventVariables.createVariableResetActions)
+			}
 			// Removing branches now - it would break the indexes in the loop
 			removableBranchActions.forEach[it.remove]
 			
@@ -1228,7 +1233,7 @@ class ComponentTransformer {
 			// Parameters that come from the same ports are bound to the same values - done by previous call
 			newInEventAction.actions += inEventAction.action
 			
-			// Removing internal parameter settings
+			// Removing internal parameter settings - edit: strange, adapters cannot have internal ports
 			val xStsInternalInEventPrameters = xSts.inEventParameterVariableGroup.variables
 					.filter[it.internal].toList
 			xStsInternalInEventPrameters.changeAssignmentsToEmptyActions(newInEventAction)
