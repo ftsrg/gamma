@@ -108,7 +108,7 @@ class DeclarationSerializer {
 	
 	def dispatch String serializeType(BooleanTypeDefinition type) '''boolean'''
 	
-	def dispatch String serializeType(DecimalTypeDefinition type) '''decimal'''
+	def dispatch String serializeType(DecimalTypeDefinition type) '''rational'''
 	
 	def dispatch String serializeType(IntegerTypeDefinition type) '''«IF
 			type.eContainer instanceof VariableDeclaration && type.containingVariable.clock»clock«ELSE»integer«ENDIF»'''
