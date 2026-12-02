@@ -21,6 +21,7 @@ Require-Bundle: org.eclipse.emf.ecore,
  hu.bme.mit.gamma.transformation.util,
  hu.bme.mit.gamma.xsts.promela.transformation,
  hu.bme.mit.gamma.xsts.nuxmv.transformation,
+ hu.bme.mit.gamma.xsts.tla.transformation,
  hu.bme.mit.gamma.xsts.iml.transformation,
  hu.bme.mit.gamma.xsts.ocra.transformation
 Bundle-RequiredExecutionEnvironment: JavaSE-21

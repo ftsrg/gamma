@@ -57,6 +57,7 @@ import hu.bme.mit.gamma.ocra.verification.OcraVerification;
 import hu.bme.mit.gamma.plantuml.serialization.SvgSerializer;
 import hu.bme.mit.gamma.plantuml.transformation.TraceToPlantUmlTransformer;
 import hu.bme.mit.gamma.promela.verification.PromelaVerification;
+import hu.bme.mit.gamma.tla.verification.TlaVerification;
 import hu.bme.mit.gamma.property.derivedfeatures.PropertyModelDerivedFeatures;
 import hu.bme.mit.gamma.property.model.CommentableStateFormula;
 import hu.bme.mit.gamma.property.model.PropertyPackage;
@@ -67,6 +68,7 @@ import hu.bme.mit.gamma.querygenerator.serializer.ImlPropertySerializer;
 import hu.bme.mit.gamma.querygenerator.serializer.NuxmvPropertySerializer;
 import hu.bme.mit.gamma.querygenerator.serializer.OcraPropertySerializer;
 import hu.bme.mit.gamma.querygenerator.serializer.PromelaPropertySerializer;
+import hu.bme.mit.gamma.querygenerator.serializer.TlaPropertySerializer;
 import hu.bme.mit.gamma.querygenerator.serializer.PropertySerializer;
 import hu.bme.mit.gamma.querygenerator.serializer.ThetaPropertySerializer;
 import hu.bme.mit.gamma.querygenerator.serializer.UppaalPropertySerializer;
@@ -360,6 +362,10 @@ public class VerificationHandler extends TaskHandler {
 			case IML:
 				verificationTask = ImlVerification.INSTANCE;
 				propertySerializer = ImlPropertySerializer.INSTANCE;
+				break;
+			case TLA:
+				verificationTask = TlaVerification.INSTANCE;
+				propertySerializer = TlaPropertySerializer.INSTANCE;
 				break;
 			case OCRA:
 				verificationTask = OcraVerification.INSTANCE;
@@ -834,6 +840,8 @@ public class VerificationHandler extends TaskHandler {
 				return NuxmvVerification.INSTANCE;
 			case IML:
 				return ImlVerification.INSTANCE;
+			case TLA:
+				return TlaVerification.INSTANCE;
 			default:
 				throw new IllegalArgumentException(analysisLanguage + " is not supported");
 		}

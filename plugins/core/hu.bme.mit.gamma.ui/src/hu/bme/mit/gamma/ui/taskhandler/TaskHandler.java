@@ -39,6 +39,7 @@ import hu.bme.mit.gamma.genmodel.model.Verification;
 import hu.bme.mit.gamma.iml.verification.ImlVerification;
 import hu.bme.mit.gamma.nuxmv.verification.NuxmvVerification;
 import hu.bme.mit.gamma.promela.verification.PromelaVerification;
+import hu.bme.mit.gamma.tla.verification.TlaVerification;
 import hu.bme.mit.gamma.property.language.ui.serializer.PropertyLanguageSerializer;
 import hu.bme.mit.gamma.property.model.PropertyPackage;
 import hu.bme.mit.gamma.property.util.PropertyUtil;
@@ -218,7 +219,8 @@ public abstract class TaskHandler {
 	protected List<AbstractVerification> getAbstractVerifications() {
 		List<AbstractVerification> verifications = List.of(NuxmvVerification.INSTANCE,
 				XstsUppaalVerification.INSTANCE, PromelaVerification.INSTANCE,
-				ThetaVerification.INSTANCE, ImlVerification.INSTANCE);
+				ThetaVerification.INSTANCE, ImlVerification.INSTANCE,
+				TlaVerification.INSTANCE);
 		return verifications;
 	}
 	

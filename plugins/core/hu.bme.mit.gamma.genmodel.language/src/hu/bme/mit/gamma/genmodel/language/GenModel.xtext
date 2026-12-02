@@ -227,6 +227,7 @@ enum AnalysisLanguage returns AnalysisLanguage:
 		NUXMV = "SMV" | NUXMV = "nuXmv" |
 		OCRA = "OCRA" |
 		IML = "IML" | IML = "Imandra" |
+		TLA = "TLA" | TLA = "TLA+" | TLA = "TLC" |
 		SMART = "smart" | SMART_ALL = "smart-all"
 ;
 

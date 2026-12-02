@@ -197,6 +197,11 @@ public class GenmodelDerivedFeatures extends ExpressionModelDerivedFeatures {
 			case "IML": {
 				return AnalysisLanguage.IML;
 			}
+			case "TLA":
+			case "TLA+":
+			case "TLC": {
+				return AnalysisLanguage.TLA;
+			}
 			default:
 				throw new IllegalArgumentException("Not known language: " + name);
 		}

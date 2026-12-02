@@ -51,10 +51,13 @@ class GammaFileNamer {
 	
 	public static final String IML_MODEL_EXTENSION = "iml";
 	
+	public static final String TLA_MODEL_EXTENSION = "tla";
+	
 	public static final String UPPAAL_QUERY_EXTENSION = "q";
 	public static final String THETA_QUERY_EXTENSION = "prop";
 	public static final String PROMELA_QUERY_EXTENSION = "pmlp";
 	public static final String NUXMV_QUERY_EXTENSION = "smvp";
+	public static final String TLA_QUERY_EXTENSION = "tlap";
 		
 	//
 	
@@ -95,6 +98,8 @@ class GammaFileNamer {
 	
 	def String getImlImandraFileName(String fileName) '''«fileName.extensionlessName».«IML_MODEL_EXTENSION»'''
 	
+	def String getTlaFileName(String fileName) '''«fileName.extensionlessName».«TLA_MODEL_EXTENSION»'''
+	
 	//
 	
 	def String getUnfoldedPackageUri(String uri) '''«uri.parent»«File.separator»«uri.fileName.unfoldedPackageFileName»'''
@@ -133,6 +138,9 @@ class GammaFileNamer {
 			case "IMANDRA", case "IML": {
 				return IML_MODEL_EXTENSION
 			}
+			case "TLA", case "TLA+", case "TLC": {
+				return TLA_MODEL_EXTENSION
+			}
 			case "SMART", case "SMART-ALL": {
 				return ""
 			}
@@ -161,6 +169,9 @@ class GammaFileNamer {
 			}
 			case "IMANDRA", case "IML": {
 				return "Imandra"
+			}
+			case "TLA", case "TLA+", case "TLC": {
+				return "TLC"
 			}
 			default:
 				throw new IllegalArgumentException("Not known language: " + analysisLanguage)

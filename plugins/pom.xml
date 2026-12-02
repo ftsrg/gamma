@@ -116,6 +116,8 @@
     <module>scenario/hu.bme.mit.gamma.scenario.statechart.util</module>
     <module>scenario/hu.bme.mit.gamma.scenario.trace.generator</module>
     <module>setup/hu.bme.mit.gamma.setup</module>
+    <module>tla/hu.bme.mit.gamma.tla.verification</module>
+    <module>tla/hu.bme.mit.gamma.xsts.tla.transformation</module>
     <module>vis/hu.bme.mit.gamma.plantuml.textprovider</module>
     <module>vis/hu.bme.mit.gamma.plantuml.transformation</module>
     <module>xsts/hu.bme.mit.gamma.lowlevel.xsts.transformation</module>

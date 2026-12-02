@@ -198,6 +198,9 @@
    <bundle id="hu.bme.mit.gamma.theta.verification" version="0.0.0">
       <category name="gamma"/>
    </bundle>
+   <bundle id="hu.bme.mit.gamma.tla.verification" version="0.0.0">
+      <category name="gamma"/>
+   </bundle>
    <bundle id="hu.bme.mit.gamma.trace.environment.transformation" version="0.0.0">
       <category name="gamma"/>
    </bundle>
@@ -280,6 +283,9 @@
       <category name="gamma"/>
    </bundle>
    <bundle id="hu.bme.mit.gamma.xsts.promela.transformation" version="0.0.0">
+      <category name="gamma"/>
+   </bundle>
+   <bundle id="hu.bme.mit.gamma.xsts.tla.transformation" version="0.0.0">
       <category name="gamma"/>
    </bundle>
    <bundle id="hu.bme.mit.gamma.xsts.transformation" version="0.0.0">

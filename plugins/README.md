@@ -41,6 +41,8 @@ If you want to use *Spin* for formal verification, download and extract *Spin 6.
 
 If you want to use *nuXmv* for formal verification, download and extract *nuXmv 2.0.0* or higher version. In order to let Gamma find the nuXmv executable, add the `nuXmv.exe` or `nuXmv` to the path environment variable (depending on the operating system being used). The instructions are described in the [`README`](nuxmv/README.md) file of the folder.
 
+If you want to use *TLA+* (via the *TLC* model checker) for formal verification, download the `tla2tools.jar` file of the *TLA+ tools 1.7.4* or higher version. In order to let Gamma find TLC, create an environment variable named `TLA2TOOLS_JAR` that points to the downloaded jar file (absolute path), and make sure `java` is on your path. The instructions are described in the [`README`](tla/README.md) file of the folder.
+
 If you want to use *xSAP* for safety assessment, download and extract *xSAP 1.4.0* or higher version. In order to let Gamma find the xSAP executable, create an environment variable named `XSAP_HOME` that points to the extracted xSAP root folder (absolute path) and add the `xSAP/bin` folder to the PATH environment or default search path (depending on your OS). The instructions are described in the [`README`](safety/README.md) file of the folder.
 
 If you want to use *Imandra* for formal verification, download Python 3, install Imandra using *pip*, and use the corresponding script to download *imandra-cli* and authenticate yourself to the Imandra server. The instructions are described in the [`README`](iml/README.md) file of the folder.

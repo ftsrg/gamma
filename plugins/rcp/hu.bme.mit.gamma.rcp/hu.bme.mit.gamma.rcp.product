@@ -172,6 +172,7 @@ This Agreement is governed by the laws of the State of New York and the intellec
       <plugin id="hu.bme.mit.gamma.lowlevel.xsts.transformation.traceability"/>
       <plugin id="hu.bme.mit.gamma.nuxmv.verification"/>
       <plugin id="hu.bme.mit.gamma.promela.verification"/>
+      <plugin id="hu.bme.mit.gamma.tla.verification"/>
       <plugin id="hu.bme.mit.gamma.property.concretization.commandhandler"/>
       <plugin id="hu.bme.mit.gamma.property.language"/>
       <plugin id="hu.bme.mit.gamma.property.language.ide"/>
@@ -231,6 +232,7 @@ This Agreement is governed by the laws of the State of New York and the intellec
       <plugin id="hu.bme.mit.gamma.xsts.model"/>
       <plugin id="hu.bme.mit.gamma.xsts.nuxmv.transformation"/>
       <plugin id="hu.bme.mit.gamma.xsts.promela.transformation"/>
+      <plugin id="hu.bme.mit.gamma.xsts.tla.transformation"/>
       <plugin id="hu.bme.mit.gamma.xsts.transformation"/>
       <plugin id="hu.bme.mit.gamma.xsts.transformation.util"/>
       <plugin id="hu.bme.mit.gamma.xsts.uppaal.transformation"/>

@@ -59,6 +59,7 @@ import hu.bme.mit.gamma.property.model.PropertyPackage;
 import hu.bme.mit.gamma.querygenerator.serializer.NuxmvPropertySerializer;
 import hu.bme.mit.gamma.querygenerator.serializer.OcraPropertySerializer;
 import hu.bme.mit.gamma.querygenerator.serializer.PromelaPropertySerializer;
+import hu.bme.mit.gamma.querygenerator.serializer.TlaPropertySerializer;
 import hu.bme.mit.gamma.querygenerator.serializer.PropertySerializer;
 import hu.bme.mit.gamma.querygenerator.serializer.ThetaPropertySerializer;
 import hu.bme.mit.gamma.querygenerator.serializer.UppaalPropertySerializer;
@@ -96,6 +97,7 @@ import hu.bme.mit.gamma.xsts.model.XSTS;
 import hu.bme.mit.gamma.xsts.nuxmv.transformation.Gamma2XstsNuxmvTransformerSerializer;
 import hu.bme.mit.gamma.xsts.ocra.transformation.api.Gamma2OcraTransformerSerializer;
 import hu.bme.mit.gamma.xsts.promela.transformation.Gamma2XstsPromelaTransformerSerializer;
+import hu.bme.mit.gamma.xsts.tla.transformation.Gamma2XstsTlaTransformerSerializer;
 import hu.bme.mit.gamma.xsts.transformation.InitialStateSetting;
 import hu.bme.mit.gamma.xsts.transformation.api.Gamma2XstsTransformerSerializer;
 import hu.bme.mit.gamma.xsts.transformation.serializer.ActionSerializer;
@@ -158,6 +160,9 @@ public class AnalysisModelTransformationHandler extends TaskHandler {
 				case IML:
 					transformer = new Gamma2XstsImlTransformer();
 					break;
+				case TLA:
+					transformer = new Gamma2XstsTlaTransformer();
+					break;
 				default:
 					throw new IllegalArgumentException(analysisLanguage + " is not supported");
 			}
@@ -211,6 +216,8 @@ public class AnalysisModelTransformationHandler extends TaskHandler {
 				return fileNamer.getSmvNuxmvFileName(plainFileName);
 			case IML:
 				return fileNamer.getImlImandraFileName(plainFileName);
+			case TLA:
+				return fileNamer.getTlaFileName(plainFileName);
 			default:
 				throw new IllegalArgumentException("Not known language " + analysisLanguage);
 		}
@@ -1006,6 +1013,105 @@ public class AnalysisModelTransformationHandler extends TaskHandler {
 		@Override
 		protected String getQueryFileExtension() {
 			return GammaFileNamer.NUXMV_QUERY_EXTENSION;
+		}
+	}
+	
+	class Gamma2XstsTlaTransformer extends AnalysisModelTransformer {
+		
+		public void execute(AnalysisModelTransformation transformation) throws IOException {
+			ComponentReference reference = (ComponentReference) transformation.getModel();
+			Component component = reference.getComponent();
+			preprocessModel(component);
+			Entry<Long, Long> schedulingConstraint = evaluateConstraint(transformation.getConstraint());
+			Long minSchedulingConstraint = (schedulingConstraint != null) ? schedulingConstraint.getKey() : null;
+			Long maxSchedulingConstraint = (schedulingConstraint != null) ? schedulingConstraint.getValue() : null;
+			String fileName = transformation.getFileName().get(0);
+			// Coverages
+			List<Coverage> coverages = transformation.getCoverages();
+			
+			ComponentInstanceReferences testedComponentsForStates = getCoverageInstances(
+					coverages, StateCoverage.class);
+			ComponentInstanceReferences testedComponentsForOrthogonalStateCombinations = getCoverageInstances(
+					coverages, OrthogonalStateCombinationCoverage.class);
+			ComponentInstanceReferences testedComponentsForOrthogonalLeafStateCombinations = getCoverageInstances(
+					coverages, OrthogonalLeafStateCombinationCoverage.class);
+			ComponentInstanceReferences testedComponentsForUnstableStates = getCoverageInstances(
+					coverages, UnstableStateCoverage.class);
+			ComponentInstanceReferences testedComponentsForTrapStates = getCoverageInstances(
+					coverages, TrapStateCoverage.class);
+			ComponentInstanceReferences testedComponentsForDeadlockStates = getCoverageInstances(
+					coverages, DeadlockStateCoverage.class);
+			ComponentInstanceReferences testedComponentsForDeadlock = getCoverageInstances(
+					coverages, DeadlockCoverage.class);
+			ComponentInstanceReferences testedComponentsForCompleteness = getCoverageInstances(
+					coverages, CompletenessCoverage.class);
+			ComponentInstanceReferences testedComponentsForNondeterministicTransitions = getCoverageInstances(
+					coverages, NonDeterministicTransitionCoverage.class);
+			ComponentInstanceReferences testedComponentsForQueueOverflow = getCoverageInstances(
+					coverages, QueueOverflowCoverage.class);
+			ComponentInstanceReferences testedComponentsForTransitions = getCoverageInstances(
+					coverages, TransitionCoverage.class);
+			ComponentInstanceReferences testedComponentsForTransitionPairs = getCoverageInstances(
+					coverages, TransitionPairCoverage.class);
+			ComponentInstancePortReferences testedComponentsForOutEvents = getCoveragePorts(
+					coverages, OutEventCoverage.class);
+			ComponentInstancePortStateTransitionReferences testedInteractions = getCoverageInteractions(
+					coverages, InteractionCoverage.class);
+			Entry<InteractionCoverageCriterion, InteractionCoverageCriterion> criterion = getInteractionCoverageCriteria(coverages);
+			InteractionCoverageCriterion senderCoverageCriterion = criterion.getKey();
+			InteractionCoverageCriterion receiverCoverageCriterion = criterion.getValue();
+			ComponentInstanceVariableReferences dataflowTestedVariables = getDataflowCoverageVariables(
+					coverages, DataflowCoverage.class);
+			DataflowCoverageCriterion dataflowCoverageCriterion = getDataflowCoverageCriterion(coverages);
+			ComponentInstancePortReferences testedComponentsForInteractionDataflow = getCoveragePorts(
+					coverages, InteractionDataflowCoverage.class);
+			DataflowCoverageCriterion interactionDataflowCoverageCriterion =
+				getInteractionDataflowCoverageCriterion(coverages);
+			
+			InitialStateSetting initialStateSetting = transformInitialStateSetting(
+					transformation.getInitialStateSetting());
+			
+			Gamma2XstsTlaTransformerSerializer transformer = new Gamma2XstsTlaTransformerSerializer(
+					component, reference.getArguments(),
+					targetFolderUri, fileName,
+					minSchedulingConstraint, maxSchedulingConstraint,
+					transformation.isOptimize(),
+					TransitionMerging.HIERARCHICAL,
+					transformation.getPropertyPackage(),
+					new AnnotatablePreprocessableElements(
+						testedComponentsForStates,
+						testedComponentsForOrthogonalStateCombinations,
+						testedComponentsForOrthogonalLeafStateCombinations,
+						testedComponentsForUnstableStates,
+						testedComponentsForTrapStates,
+						testedComponentsForDeadlockStates,
+						testedComponentsForDeadlock,
+						testedComponentsForCompleteness,
+						testedComponentsForNondeterministicTransitions,
+						testedComponentsForQueueOverflow,
+						testedComponentsForTransitions,
+						testedComponentsForTransitionPairs,
+						testedComponentsForOutEvents,
+						testedInteractions, senderCoverageCriterion, receiverCoverageCriterion,
+						dataflowTestedVariables, dataflowCoverageCriterion,
+						testedComponentsForInteractionDataflow, interactionDataflowCoverageCriterion
+					),
+					transformation.getInitialState(), initialStateSetting
+			);
+			transformer.execute();
+			// Property serialization
+			serializeProperties(fileName, transformation.getCoverages());
+			logger.info("The Gamma -> XSTS-TLA+ transformation has been finished");
+		}
+		
+		@Override
+		protected PropertySerializer getPropertySerializer() {
+			return TlaPropertySerializer.INSTANCE;
+		}
+
+		@Override
+		protected String getQueryFileExtension() {
+			return GammaFileNamer.TLA_QUERY_EXTENSION;
 		}
 	}
 	
