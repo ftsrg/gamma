@@ -161,6 +161,7 @@ public class AnalysisModelTransformationHandler extends TaskHandler {
 					transformer = new Gamma2XstsImlTransformer();
 					break;
 				case TLA:
+				case APALACHE: // The same TLA+ model is checked by TLC and Apalache
 					transformer = new Gamma2XstsTlaTransformer();
 					break;
 				default:
@@ -217,6 +218,7 @@ public class AnalysisModelTransformationHandler extends TaskHandler {
 			case IML:
 				return fileNamer.getImlImandraFileName(plainFileName);
 			case TLA:
+			case APALACHE:
 				return fileNamer.getTlaFileName(plainFileName);
 			default:
 				throw new IllegalArgumentException("Not known language " + analysisLanguage);

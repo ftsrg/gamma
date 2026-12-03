@@ -1,12 +1,13 @@
 Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
-Bundle-Name: TLA+ (TLC) Verifier
+Bundle-Name: TLA+ (TLC and Apalache) Verifier
 Bundle-SymbolicName: hu.bme.mit.gamma.tla.verification
 Bundle-Version: 2.13.0.qualifier
 Automatic-Module-Name: hu.bme.mit.gamma.tla.verification
 Bundle-RequiredExecutionEnvironment: JavaSE-21
 Bundle-Vendor: BME-FTSRG
 Require-Bundle: com.google.guava,
+ com.google.gson,
  org.eclipse.xtext.xbase.lib,
  org.eclipse.xtend.lib,
  org.eclipse.xtend.lib.macro,

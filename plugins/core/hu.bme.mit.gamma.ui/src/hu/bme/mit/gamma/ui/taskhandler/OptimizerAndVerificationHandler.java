@@ -112,7 +112,8 @@ public class OptimizerAndVerificationHandler extends TaskHandler {
 				analysisLanguages.contains(AnalysisLanguage.PROMELA) ||
 				analysisLanguages.contains(AnalysisLanguage.NUXMV) ||
 				analysisLanguages.contains(AnalysisLanguage.IML) ||
-				analysisLanguages.contains(AnalysisLanguage.TLA),
+				analysisLanguages.contains(AnalysisLanguage.TLA) ||
+				analysisLanguages.contains(AnalysisLanguage.APALACHE),
 				firstAnalysisLanguage + " is not supported for slicing");
 		
 		List<String> fileNames = verification.getFileName();
@@ -274,7 +275,8 @@ public class OptimizerAndVerificationHandler extends TaskHandler {
 						analysisFileString, GammaFileNamer.PROMELA_MODEL_EXTENSION);
 				fileUtil.saveString(analysisFilePath2, promelaString);
 			}
-			if (analysisLanguages.contains(AnalysisLanguage.TLA)) { // Before the in-place SSA transformation of nuXmv
+			if (analysisLanguages.contains(AnalysisLanguage.TLA) || // Same model for TLC and Apalache
+					analysisLanguages.contains(AnalysisLanguage.APALACHE)) { // Before the in-place SSA transformation of nuXmv
 				String analysisFileName = fileUtil.changeExtension(
 						anchorAnalysisFile.getName(), GammaFileNamer.TLA_MODEL_EXTENSION);
 				XstsToTlaTransformer tlaTransformer = new XstsToTlaTransformer(xSts,

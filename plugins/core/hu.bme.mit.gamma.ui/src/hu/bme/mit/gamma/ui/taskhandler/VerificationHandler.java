@@ -57,6 +57,7 @@ import hu.bme.mit.gamma.ocra.verification.OcraVerification;
 import hu.bme.mit.gamma.plantuml.serialization.SvgSerializer;
 import hu.bme.mit.gamma.plantuml.transformation.TraceToPlantUmlTransformer;
 import hu.bme.mit.gamma.promela.verification.PromelaVerification;
+import hu.bme.mit.gamma.tla.verification.ApalacheVerification;
 import hu.bme.mit.gamma.tla.verification.TlaVerification;
 import hu.bme.mit.gamma.property.derivedfeatures.PropertyModelDerivedFeatures;
 import hu.bme.mit.gamma.property.model.CommentableStateFormula;
@@ -365,6 +366,10 @@ public class VerificationHandler extends TaskHandler {
 				break;
 			case TLA:
 				verificationTask = TlaVerification.INSTANCE;
+				propertySerializer = TlaPropertySerializer.INSTANCE;
+				break;
+			case APALACHE:
+				verificationTask = ApalacheVerification.INSTANCE;
 				propertySerializer = TlaPropertySerializer.INSTANCE;
 				break;
 			case OCRA:
@@ -842,6 +847,8 @@ public class VerificationHandler extends TaskHandler {
 				return ImlVerification.INSTANCE;
 			case TLA:
 				return TlaVerification.INSTANCE;
+			case APALACHE:
+				return ApalacheVerification.INSTANCE;
 			default:
 				throw new IllegalArgumentException(analysisLanguage + " is not supported");
 		}

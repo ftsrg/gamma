@@ -10,6 +10,8 @@
 *.xsts
 *.smv
 *.smvp
+*.tla
+*.tlap
 *.iml
 *.cmd
 *.cex
@@ -23,6 +25,9 @@
 .theta
 .spin
 .nuXmv
+.tlc
+.apalache
+_apalache-out
 .imandra
 !/model/NonDetChoice/System/NonDetChoice.gpd
 !/model/TMT/System/TMT.gsm

@@ -202,6 +202,9 @@ public class GenmodelDerivedFeatures extends ExpressionModelDerivedFeatures {
 			case "TLC": {
 				return AnalysisLanguage.TLA;
 			}
+			case "APALACHE": {
+				return AnalysisLanguage.APALACHE;
+			}
 			default:
 				throw new IllegalArgumentException("Not known language: " + name);
 		}

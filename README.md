@@ -6,7 +6,8 @@ The Gamma Statechart Composition Framework is a toolset to model, verify and gen
 - [UPPAAL](http://www.uppaal.org/), a model checker for timed automata,
 - [Theta](https://github.com/ftsrg/theta), a generic, modular and configurable model checking framework,
 - [Spin](https://spinroot.com/), a tool for the formal verification of multi-threaded software applications,
-- [nuXmv](https://nuxmv.fbk.eu/), a symbolic model checker for the analysis of synchronous finite-state and infinite-state systems, or
+- [nuXmv](https://nuxmv.fbk.eu/), a symbolic model checker for the analysis of synchronous finite-state and infinite-state systems,
+- [TLA+](https://lamport.azurewebsites.net/tla/tla.html) (via the [TLC](https://github.com/tlaplus/tlaplus) and [Apalache](https://github.com/apalache-mc/apalache) model checkers), a high-level language for modeling concurrent and distributed systems, or
 - [Imandra](https://imandra.ai/), a programming language and an automated reasoning engine to create models/programs and reason about them.
 
 Once a complete model is built, designers can use the code generation functionality of the framework, which can generate Java or C code for the whole system.
@@ -48,6 +49,8 @@ Note that if you use a Mac or Linux-based OS, you probably have to launch the Ga
 * UPPAAL (Uppsala and Aalborg Universities, http://www.uppaal.org/),
 * Spin (Available under the standard BSD 3-Clause open source license, https://spinroot.com/),
 * nuXmv (Fondazione Bruno Kessler, https://nuxmv.fbk.eu/),
+* TLA+ tools including TLC (Available under the MIT License, https://github.com/tlaplus/tlaplus),
+* Apalache (Available under the Apache License 2.0, https://github.com/apalache-mc/apalache),
 * Imandra (Imandra, https://imandra.ai/).
 
 ### Installation
@@ -62,6 +65,7 @@ Note that if you use a Mac or Linux-based OS, you probably have to launch the Ga
 * If you want to use Theta, check out the installation steps [here](plugins/xsts/README.md).
 * If you want to use Spin, check out the installation steps [here](plugins/promela/README.md).
 * If you want to use nuXmv, check out the installation steps [here](plugins/nuxmv/README.md).
+* If you want to use TLA+ (TLC or Apalache), check out the installation steps [here](plugins/tla/README.md).
 * If you want to use xSAP, check out the installation steps [here](plugins/safety/README.md).
 * If you want to use Imandra, check out the installation steps [here](plugins/iml/README.md).
 

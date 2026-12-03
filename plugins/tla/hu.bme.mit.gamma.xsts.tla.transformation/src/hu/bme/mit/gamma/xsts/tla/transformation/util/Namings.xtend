@@ -29,12 +29,27 @@ class Namings {
 	public static final String OUT_EVENT_ACTION = "GammaOutEventAction"
 	public static final String TRANSITION_ACTION = "GammaTransitionAction"
 
+	// Operators of the predicate (continuation-passing) encoding of the next-state relation (for Apalache)
+	public static final String SYMBOLIC_NEXT = "GammaSymbolicNext"
+	public static final String IN_EVENT_PREDICATE = "GammaInEventPredicate"
+	public static final String OUT_EVENT_PREDICATE = "GammaOutEventPredicate"
+	public static final String TRANSITION_PREDICATE = "GammaTransitionPredicate"
+	public static final String AFTER_IN_EVENT = "GammaAfterInEvent"
+	public static final String AFTER_OUT_EVENT = "GammaAfterOutEvent"
+	public static final String ASSIGN_NEXT = "GammaAssignNext"
+	public static final String CONTINUATION = "GammaContinuation"
+
+	// Type annotations (for Apalache; they are comments for TLC)
+	public static final String TYPE_ALIASES = "GammaTypeAliases"
+	public static final String RECORD_TYPE_ALIAS = "gammaRecord"
+
 	// Operators defined in the generated wrapper module of the TLC verifier
 	public static final String PROPERTY = "GammaProperty"
 
 	// Bound identifiers - they must be unique in TLA+ (no shadowing)
 	public static final String RECORD_PREFIX = "st__"
 	public static final String HAVOC_PREFIX = "hv__"
+	public static final String CHOICE_PREFIX = "ch__" // Indexes of the chosen branches (predicate encoding)
 	public static final String LOCAL_VARIABLE_POSTFIX = "__l"
 	// Variables storing the values of the variables right after the in-event action (for back-annotation)
 	public static final String INPUT_VARIABLE_POSTFIX = "__in"
@@ -48,7 +63,7 @@ class Namings {
 		"Nat", "Int", "Seq", "Len", "Append", "Head", "Tail", "SubSeq", "SelectSeq", "Print",
 		"PrintT", "Assert", "JavaTime", "TLCGet", "TLCSet", "Permutations", "SortSeq", "ToString",
 		"RandomElement", "Any", "TLCEval", "Infinity",
-		VARS, INIT, NEXT, SPEC, VIEW, PROPERTY
+		VARS, INIT, NEXT, SPEC, VIEW, PROPERTY, SYMBOLIC_NEXT, CONTINUATION, TYPE_ALIASES
 	}
 
 	//
@@ -79,7 +94,25 @@ class Namings {
 
 	static def String getRecordName(int index) '''«RECORD_PREFIX»«index»'''
 
+	static def boolean isRecordName(String name) {
+		return name.matches(RECORD_PREFIX + "\\d+")
+	}
+
 	static def String getHavocName(int index) '''«HAVOC_PREFIX»«index»'''
+
+	static def String getChoiceName(int index) '''«CHOICE_PREFIX»«index»'''
+
+	// Apalache type annotations
+
+	static def String getTypeAnnotation(String type) '''\* @type: «type»;'''
+
+	static def String getRecordType() '''$«RECORD_TYPE_ALIAS»'''
+
+	static def String getSetOperatorType() '''«recordType» => Set(«recordType»)'''
+
+	static def String getContinuationType() '''«recordType» => Bool'''
+
+	static def String getPredicateOperatorType() '''(«recordType», «continuationType») => Bool'''
 
 	// Enumeration literals are mapped to TLA+ strings
 

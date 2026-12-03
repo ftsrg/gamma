@@ -138,7 +138,7 @@ class GammaFileNamer {
 			case "IMANDRA", case "IML": {
 				return IML_MODEL_EXTENSION
 			}
-			case "TLA", case "TLA+", case "TLC": {
+			case "TLA", case "TLA+", case "TLC", case "APALACHE": {
 				return TLA_MODEL_EXTENSION
 			}
 			case "SMART", case "SMART-ALL": {
@@ -172,6 +172,9 @@ class GammaFileNamer {
 			}
 			case "TLA", case "TLA+", case "TLC": {
 				return "TLC"
+			}
+			case "APALACHE": {
+				return "Apalache"
 			}
 			default:
 				throw new IllegalArgumentException("Not known language: " + analysisLanguage)

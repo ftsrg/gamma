@@ -47,6 +47,8 @@ import static extension hu.bme.mit.gamma.xsts.tla.transformation.util.Namings.*
  * </pre>
  * Every TLC state corresponds to a stable state of the XSTS; the input values of the
  * XSTS steps are stored in the variables with the {@link Namings#INPUT_VARIABLE_POSTFIX}.
+ * Already parsed states (e.g., of Apalache counterexamples, see {@link ItfTraceParser})
+ * can also be back-annotated: the values must be in TLA+ syntax.
  */
 class TraceBackAnnotator {
 
@@ -57,7 +59,9 @@ class TraceBackAnnotator {
 	protected final String STUTTERING = "Stuttering"
 	protected final List<String> TRACE_ENDS = #["states generated", "Finished in", "The depth of the complete state graph"]
 
-	protected final Scanner traceScanner
+	protected final Scanner traceScanner // TLC output (or null)
+	protected final List<List<Pair<String, String>>> parsedStates // Already parsed states (or null)
+	protected final Integer parsedLoopStateIndex
 	protected final TlaQueryGenerator tlaQueryGenerator
 	protected final extension XstsBackAnnotator xStsBackAnnotator
 	protected static final Object engineSynchronizationObject = new Object // For the VIATRA engine in the query generator
@@ -80,8 +84,23 @@ class TraceBackAnnotator {
 	}
 
 	new(Package gammaPackage, Scanner traceScanner, boolean sortTrace) {
+		this(gammaPackage, traceScanner, null, null, sortTrace)
+	}
+
+	/**
+	 * @param states the states of the trace: lists of (variable, value in TLA+ syntax) pairs
+	 * @param loopStateIndex the 1-based index of the state the last state loops back to (or null)
+	 */
+	new(Package gammaPackage, List<List<Pair<String, String>>> states, Integer loopStateIndex) {
+		this(gammaPackage, null, states, loopStateIndex, true)
+	}
+
+	protected new(Package gammaPackage, Scanner traceScanner, List<List<Pair<String, String>>> states,
+			Integer loopStateIndex, boolean sortTrace) {
 		this.gammaPackage = gammaPackage
 		this.traceScanner = traceScanner
+		this.parsedStates = states
+		this.parsedLoopStateIndex = loopStateIndex
 		this.sortTrace = sortTrace
 		this.component = gammaPackage.firstComponent
 		val schedulingConstraintAnnotation = gammaPackage.annotations
@@ -106,7 +125,7 @@ class TraceBackAnnotator {
 
 	def ExecutionTrace execute() {
 		// Parsing the TLC states
-		val tlcTrace = parseTlcTrace
+		val tlcTrace = (traceScanner !== null) ? parseTlcTrace : (parsedStates -> parsedLoopStateIndex)
 		val states = tlcTrace.key
 		val loopStateIndex = tlcTrace.value // 1-based index of the state the last state loops back to (or null)
 		if (states.empty) {

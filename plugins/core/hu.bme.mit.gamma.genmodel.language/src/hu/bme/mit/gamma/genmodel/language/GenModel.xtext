@@ -228,6 +228,7 @@ enum AnalysisLanguage returns AnalysisLanguage:
 		OCRA = "OCRA" |
 		IML = "IML" | IML = "Imandra" |
 		TLA = "TLA" | TLA = "TLA+" | TLA = "TLC" |
+		APALACHE = "Apalache" |
 		SMART = "smart" | SMART_ALL = "smart-all"
 ;
 
