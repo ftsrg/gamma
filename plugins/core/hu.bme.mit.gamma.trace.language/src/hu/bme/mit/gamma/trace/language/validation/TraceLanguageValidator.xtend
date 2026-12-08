@@ -16,6 +16,7 @@ import hu.bme.mit.gamma.statechart.composite.ComponentInstanceStateReferenceExpr
 import hu.bme.mit.gamma.statechart.composite.ComponentInstanceVariableReferenceExpression
 import hu.bme.mit.gamma.trace.model.AssignmentAct
 import hu.bme.mit.gamma.trace.model.ComponentSchedule
+import hu.bme.mit.gamma.trace.model.ExecutionTrace
 import hu.bme.mit.gamma.trace.model.InstanceSchedule
 import hu.bme.mit.gamma.trace.model.RaiseEventAct
 import hu.bme.mit.gamma.trace.util.TraceModelValidator
@@ -32,6 +33,11 @@ class TraceLanguageValidator extends AbstractTraceLanguageValidator {
 	
 	new() {
 		super.expressionModelValidator = traceModelValidator
+	}
+	
+	@Check
+	def checkTraceComponent(ExecutionTrace trace) {
+		handleValidationResultMessage(traceModelValidator.checkTraceComponent(trace))
 	}
 	
 	@Check

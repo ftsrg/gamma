@@ -191,12 +191,13 @@ SynchronousStatechartDefinition returns SynchronousStatechartDefinition:
 			annotations+=StatechartContractAnnotation
 		)*
 	)
-	'statechart' name=ID 
+	(abstract?='abstract')? 'statechart' name=ID 
 	('(' ((parameterDeclarations+=ParameterDeclaration)(',' parameterDeclarations+=ParameterDeclaration)*)? ')')?
 		('['
 				(ports+=Port (','? ports+=Port)*)?
 				(compositePorts+=CompositePort (','? compositePorts+=CompositePort)*)? 
-			']' )? '{'
+			']' )?
+			('extends' supertype=[SynchronousStatechartDefinition])? '{'
 			(
 				variableDeclarations+=VariableDeclaration |
 				timeoutDeclarations+=TimeoutDeclaration |
@@ -221,12 +222,13 @@ AsynchronousStatechartDefinition returns AsynchronousStatechartDefinition:
 			annotations+=StatechartContractAnnotation
 		)*
 	)
-	'statechart' name=ID ('capacity' '(' capacity=Expression ')')?
+	(abstract?='abstract')? 'statechart' name=ID ('capacity' '(' capacity=Expression ')')?
 	('(' ((parameterDeclarations+=ParameterDeclaration)(',' parameterDeclarations+=ParameterDeclaration)*)? ')')?
 		('['
 				(ports+=Port (','? ports+=Port)*)?
 				(compositePorts+=CompositePort (','? compositePorts+=CompositePort)*)? 
-			']' )? '{'
+			']' )?
+			('extends' supertype=[AsynchronousStatechartDefinition])? '{'
 			(
 				variableDeclarations+=VariableDeclaration |
 				timeoutDeclarations+=TimeoutDeclaration |
@@ -480,13 +482,13 @@ AbstractSynchronousComponent returns CompositeModel::AbstractSynchronousComposit
 
 CascadeCompositeComponent returns CompositeModel::CascadeCompositeComponent:
 	annotations+=ComponentAnnotation*
-	'cascade' name=ID 
+	(abstract?='abstract')? 'cascade' name=ID 
 	('(' ((parameterDeclarations+=ParameterDeclaration)(',' parameterDeclarations+=ParameterDeclaration)*)? ')')?
 		('['
 				(ports+=Port (','? ports+=Port)*)?
 				(compositePorts+=CompositePort (','? compositePorts+=CompositePort)*)? 
 			']' )? 
-		'{'
+		('extends' supertype=[CompositeModel::CascadeCompositeComponent])? '{'
 			(
 				components+=SynchronousComponentInstance |
 				portBindings+=PortBinding |
@@ -503,13 +505,13 @@ CascadeCompositeComponent returns CompositeModel::CascadeCompositeComponent:
 
 SynchronousCompositeComponent returns CompositeModel::SynchronousCompositeComponent:
 	annotations+=ComponentAnnotation*
-	'sync' name=ID 
+	(abstract?='abstract')? 'sync' name=ID 
 	('(' ((parameterDeclarations+=ParameterDeclaration)(',' parameterDeclarations+=ParameterDeclaration)*)? ')')?
 		('['
 				(ports+=Port (','? ports+=Port)*)?
 				(compositePorts+=CompositePort (','? compositePorts+=CompositePort)*)? 
 			']' )? 
-		'{'			
+		('extends' supertype=[CompositeModel::SynchronousCompositeComponent])? '{'	
 			(
 				components+=SynchronousComponentInstance |
 				portBindings+=PortBinding |
@@ -534,13 +536,13 @@ AbstractAsynchronousCompositeComponent returns CompositeModel::AbstractAsynchron
 
 AsynchronousCompositeComponent returns CompositeModel::AsynchronousCompositeComponent:
 	annotations+=ComponentAnnotation*
-	'async' name=ID 
+	(abstract?='abstract')? 'async' name=ID 
 	('(' ((parameterDeclarations+=ParameterDeclaration)(',' parameterDeclarations+=ParameterDeclaration)*)? ')')?
 		('['
 				(ports+=Port (','? ports+=Port)*)?
 				(compositePorts+=CompositePort (','? compositePorts+=CompositePort)*)? 
 			']' )? 
-		'{'
+		('extends' supertype=[CompositeModel::AsynchronousCompositeComponent])? '{'
 			(
 				components+=AsynchronousComponentInstance |
 				portBindings+=PortBinding |
@@ -553,13 +555,13 @@ AsynchronousCompositeComponent returns CompositeModel::AsynchronousCompositeComp
 
 ScheduledAsynchronousCompositeComponent returns CompositeModel::ScheduledAsynchronousCompositeComponent:
 	annotations+=ComponentAnnotation*
-	'scheduled-async' name=ID 
+	(abstract?='abstract')? 'scheduled-async' name=ID 
 	('(' ((parameterDeclarations+=ParameterDeclaration) (',' parameterDeclarations+=ParameterDeclaration)*)? ')')?
 		('['
 				(ports+=Port (','? ports+=Port)*)?
 				(compositePorts+=CompositePort (','? compositePorts+=CompositePort)*)? 
 			']' )? 
-		'{'
+		('extends' supertype=[CompositeModel::ScheduledAsynchronousCompositeComponent])? '{'
 			(
 				components+=AsynchronousComponentInstance |
 				portBindings+=PortBinding |

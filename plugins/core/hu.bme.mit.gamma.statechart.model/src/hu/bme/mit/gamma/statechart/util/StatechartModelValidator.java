@@ -17,14 +17,18 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.eclipse.emf.ecore.EAttribute;
 import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.ecore.EStructuralFeature;
 import org.eclipse.emf.ecore.util.EcoreUtil;
 
 import hu.bme.mit.gamma.action.model.Action;
@@ -50,6 +54,7 @@ import hu.bme.mit.gamma.expression.model.ExpressionModelPackage;
 import hu.bme.mit.gamma.expression.model.FunctionAccessExpression;
 import hu.bme.mit.gamma.expression.model.FunctionDeclaration;
 import hu.bme.mit.gamma.expression.model.IntegerTypeDefinition;
+import hu.bme.mit.gamma.expression.model.NamedElement;
 import hu.bme.mit.gamma.expression.model.ParameterDeclaration;
 import hu.bme.mit.gamma.expression.model.RationalTypeDefinition;
 import hu.bme.mit.gamma.expression.model.RecordTypeDefinition;
@@ -80,6 +85,7 @@ import hu.bme.mit.gamma.statechart.composite.InstanceCompositePortReference;
 import hu.bme.mit.gamma.statechart.composite.InstancePortReference;
 import hu.bme.mit.gamma.statechart.composite.MessageQueue;
 import hu.bme.mit.gamma.statechart.composite.PortBinding;
+import hu.bme.mit.gamma.statechart.composite.SchedulableCompositeComponent;
 import hu.bme.mit.gamma.statechart.composite.ScheduledAsynchronousCompositeComponent;
 import hu.bme.mit.gamma.statechart.composite.SimpleChannel;
 import hu.bme.mit.gamma.statechart.composite.SynchronousComponent;
@@ -117,6 +123,7 @@ import hu.bme.mit.gamma.statechart.phase.PhaseModelPackage;
 import hu.bme.mit.gamma.statechart.phase.VariableBinding;
 import hu.bme.mit.gamma.statechart.statechart.AbstractTransition;
 import hu.bme.mit.gamma.statechart.statechart.AnyPortEventReference;
+import hu.bme.mit.gamma.statechart.statechart.AsynchronousStatechartDefinition;
 import hu.bme.mit.gamma.statechart.statechart.ChoiceState;
 import hu.bme.mit.gamma.statechart.statechart.ClockTickReference;
 import hu.bme.mit.gamma.statechart.statechart.ComplexTrigger;
@@ -184,10 +191,417 @@ public class StatechartModelValidator extends ActionModelValidator {
 		if (!parentPackage.getTypeDeclarations().isEmpty()) {
 			validationResultMessages.add(
 				new ValidationResultMessage(ValidationResult.ERROR,
-					"Components cannot be defined in package containing a type declaration", 
+					"Components cannot be defined in package containing a type declaration",
 						new ReferenceInfo(InterfaceModelPackage.Literals.PACKAGE__COMPONENTS, index, parentPackage)));
 		}
-		
+
+		return validationResultMessages;
+	}
+
+	// Component inheritance: subtypes inherit the signature (ports, composite ports, parameters)
+	// and the behavior of their supertypes; inherited elements cannot be redeclared or overridden
+
+	public Collection<ValidationResultMessage> checkSupertype(Component component) {
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+
+		Component supertype = component.getSupertype();
+		if (supertype == null) {
+			return validationResultMessages;
+		}
+		if (component instanceof AsynchronousAdapter) {
+			validationResultMessages.add(
+				new ValidationResultMessage(ValidationResult.ERROR,
+					"Adapters cannot have a supertype",
+						new ReferenceInfo(InterfaceModelPackage.Literals.COMPONENT__SUPERTYPE)));
+			return validationResultMessages;
+		}
+		Component referringSubtype = StatechartModelDerivedFeatures.getReferringSubtype(component);
+		if (referringSubtype != null) {
+			validationResultMessages.add(
+				new ValidationResultMessage(ValidationResult.ERROR,
+					"This component is in a supertype circle, referred by " + referringSubtype.getName() +
+						", but components must have an acyclical supertype hierarchy",
+							new ReferenceInfo(InterfaceModelPackage.Literals.COMPONENT__SUPERTYPE)));
+			return validationResultMessages;
+		}
+		if (component.eClass() != supertype.eClass()) {
+			validationResultMessages.add(
+				new ValidationResultMessage(ValidationResult.ERROR,
+					"A component can only extend a component of the same kind, but " + supertype.getName() +
+						" is of kind " + supertype.eClass().getName() + " and this component is of kind " + component.eClass().getName(),
+							new ReferenceInfo(InterfaceModelPackage.Literals.COMPONENT__SUPERTYPE)));
+			return validationResultMessages;
+		}
+		if (StatechartModelDerivedFeatures.isContractOrMissionPhaseStatechart(component) || StatechartModelDerivedFeatures.isContractOrMissionPhaseStatechart(supertype)) {
+			validationResultMessages.add(
+				new ValidationResultMessage(ValidationResult.ERROR,
+					"Contract and mission phase statecharts cannot take part in inheritance",
+						new ReferenceInfo(InterfaceModelPackage.Literals.COMPONENT__SUPERTYPE)));
+		}
+		if (component instanceof StatechartDefinition statechart &&
+				supertype instanceof StatechartDefinition superStatechart) {
+			validationResultMessages.addAll(
+					checkInheritedStatechartSettings(statechart, superStatechart));
+		}
+
+		return validationResultMessages;
+	}
+
+	private Collection<ValidationResultMessage> checkInheritedStatechartSettings(
+			StatechartDefinition statechart, StatechartDefinition supertype) {
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+
+		// The settings are inherited, so the subtype must specify the same (also non-default) values
+		List<EAttribute> settings = List.of(
+				StatechartModelPackage.Literals.STATECHART_DEFINITION__SCHEDULING_ORDER,
+				StatechartModelPackage.Literals.STATECHART_DEFINITION__ORTHOGONAL_REGION_SCHEDULING_ORDER,
+				StatechartModelPackage.Literals.STATECHART_DEFINITION__TRANSITION_PRIORITY,
+				StatechartModelPackage.Literals.STATECHART_DEFINITION__GUARD_EVALUATION);
+		List<String> settingNames = List.of(
+				"@RegionSchedule", "@OrthogonalRegionSchedule", "@TransitionPriority", "@GuardEvaluation");
+		for (int i = 0; i < settings.size(); i++) {
+			EAttribute setting = settings.get(i);
+			Object value = statechart.eGet(setting);
+			Object superValue = supertype.eGet(setting);
+			if (value != superValue) {
+				validationResultMessages.add(
+					new ValidationResultMessage(ValidationResult.ERROR,
+						settingNames.get(i) + " must be the same as that of supertype " + supertype.getName() + ": " + superValue,
+							new ReferenceInfo(setting)));
+			}
+		}
+		if (statechart instanceof AsynchronousStatechartDefinition asynchronousStatechart &&
+				supertype instanceof AsynchronousStatechartDefinition asynchronousSupertype) {
+			Expression capacity = asynchronousStatechart.getCapacity();
+			Expression superCapacity = asynchronousSupertype.getCapacity();
+			boolean areEqual = true;
+			if (capacity == null || superCapacity == null) {
+				areEqual = capacity == superCapacity;
+			}
+			else {
+				try {
+					areEqual = expressionEvaluator.evaluateInteger(capacity) ==
+							expressionEvaluator.evaluateInteger(superCapacity);
+				} catch (Exception e) {
+					// Not evaluable here, e.g., it refers to parameters
+				}
+			}
+			if (!areEqual) {
+				validationResultMessages.add(
+					new ValidationResultMessage(ValidationResult.ERROR,
+						"The capacity must be the same as that of supertype " + supertype.getName(),
+							new ReferenceInfo(StatechartModelPackage.Literals.ASYNCHRONOUS_STATECHART_DEFINITION__CAPACITY)));
+			}
+		}
+
+		return validationResultMessages;
+	}
+
+	public Collection<ValidationResultMessage> checkAbstractComponent(Component component) {
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+
+		if (component instanceof AsynchronousAdapter && component.isAbstract()) {
+			// Adapters cannot have supertypes, so they cannot be supertypes either (same kind)
+			validationResultMessages.add(
+				new ValidationResultMessage(ValidationResult.ERROR,
+					"Adapters cannot be abstract, as they can be neither instantiated nor extended",
+						new ReferenceInfo(InterfaceModelPackage.Literals.COMPONENT__ABSTRACT)));
+		}
+
+		return validationResultMessages;
+	}
+
+	public Collection<ValidationResultMessage> checkInheritedNameClashes(Component component) {
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+
+		List<Component> supertypes = StatechartModelDerivedFeatures.getSupertypes(component);
+		if (supertypes.isEmpty()) {
+			return validationResultMessages;
+		}
+		// Ports and composite ports share a namespace, as composite ports refer to abstract ports
+		validationResultMessages.addAll(
+			checkInheritedNameClashes(component, supertypes, "port", it -> {
+				List<NamedElement> ports = new ArrayList<NamedElement>(it.getPorts());
+				ports.addAll(it.getCompositePorts());
+				return ports;
+			}));
+		// Declarations referred to by name
+		validationResultMessages.addAll(
+			checkInheritedNameClashes(component, supertypes, "declaration", it -> {
+				List<NamedElement> declarations = new ArrayList<NamedElement>(it.getParameterDeclarations());
+				declarations.addAll(it.getFunctionDeclarations());
+				if (it instanceof StatechartDefinition statechart) {
+					declarations.addAll(statechart.getVariableDeclarations());
+				}
+				return declarations;
+			}));
+		// Statechart elements
+		if (component instanceof StatechartDefinition) {
+			validationResultMessages.addAll(
+				checkInheritedNameClashes(component, supertypes, "timeout",
+					it -> (it instanceof StatechartDefinition statechart) ?
+							statechart.getTimeoutDeclarations() : List.of()));
+			validationResultMessages.addAll(
+				checkInheritedNameClashes(component, supertypes, "region",
+					it -> ecoreUtil.getAllContentsOfType(it, Region.class)));
+			validationResultMessages.addAll(
+				checkInheritedNameClashes(component, supertypes, "state",
+					it -> ecoreUtil.getAllContentsOfType(it, State.class)));
+			validationResultMessages.addAll(
+				checkInheritedNameClashes(component, supertypes, "transition",
+					it -> ecoreUtil.getAllContentsOfType(it, TransitionIdAnnotation.class)));
+		}
+		// Composite elements
+		if (component instanceof CompositeComponent) {
+			validationResultMessages.addAll(
+				checkInheritedNameClashes(component, supertypes, "component instance",
+					it -> (it instanceof CompositeComponent composite) ?
+							StatechartModelDerivedFeatures.getDerivedComponents(composite) : List.of()));
+		}
+
+		return validationResultMessages;
+	}
+
+	private Collection<ValidationResultMessage> checkInheritedNameClashes(Component component,
+			List<Component> supertypes, String kind,
+			Function<Component, Collection<? extends NamedElement>> elementProvider) {
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+
+		Map<String, Component> inheritedNames = new HashMap<String, Component>();
+		for (Component supertype : supertypes) {
+			for (NamedElement inheritedElement : elementProvider.apply(supertype)) {
+				inheritedNames.putIfAbsent(inheritedElement.getName(), supertype);
+			}
+		}
+		for (NamedElement element : elementProvider.apply(component)) {
+			Component supertype = inheritedNames.get(element.getName());
+			if (supertype != null) {
+				validationResultMessages.add(
+					new ValidationResultMessage(ValidationResult.ERROR,
+						"This " + kind + " name is already used by an element inherited from " + supertype.getName() +
+							"; inherited elements cannot be redeclared or overridden",
+								new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME, element)));
+			}
+		}
+
+		return validationResultMessages;
+	}
+
+	public Collection<ValidationResultMessage> checkInheritedPortBindings(CompositeComponent composite) {
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+
+		List<Component> supertypes = StatechartModelDerivedFeatures.getSupertypes(composite);
+		if (composite.isAbstract() || supertypes.isEmpty()) {
+			return validationResultMessages;
+		}
+		List<PortBinding> portBindings = StatechartModelDerivedFeatures.getAllUnfoldedPortBindingsWithInherited(composite);
+		List<CompositePortBinding> compositePortBindings = StatechartModelDerivedFeatures.getAllContentsOfTypeWithInherited(
+				composite, CompositePortBinding.class);
+		List<CompositePort> compositePorts = StatechartModelDerivedFeatures.getAllContentsOfTypeWithInherited(
+				composite, CompositePort.class);
+		List<String> unboundPortNames = new ArrayList<String>();
+		for (Component supertype : supertypes) {
+			for (Port port : supertype.getPorts()) {
+				boolean isBound = portBindings.stream().anyMatch(it -> it.getCompositeSystemPort() == port) ||
+						compositePorts.stream().anyMatch( // Referenced by a composite port
+							it -> StatechartModelDerivedFeatures.getAllPorts(it).contains(port));
+				if (!isBound) {
+					unboundPortNames.add(port.getName());
+				}
+			}
+			for (CompositePort compositePort : supertype.getCompositePorts()) {
+				if (compositePortBindings.stream().noneMatch(it -> it.getCompositeSystemPort() == compositePort)) {
+					unboundPortNames.add(compositePort.getName());
+				}
+			}
+		}
+		if (!unboundPortNames.isEmpty()) {
+			validationResultMessages.add(
+				new ValidationResultMessage(ValidationResult.WARNING,
+					"The following inherited system ports are not connected to any ports of an instance: " + unboundPortNames,
+						new ReferenceInfo(InterfaceModelPackage.Literals.COMPONENT__SUPERTYPE)));
+		}
+
+		return validationResultMessages;
+	}
+
+	public Collection<ValidationResultMessage> checkPortBindingsWithInheritedChannels(CompositeComponent composite) {
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+
+		// Own channels are checked against inherited bindings in the channel-related rules
+		for (Component supertype : StatechartModelDerivedFeatures.getSupertypes(composite)) {
+			if (!(supertype instanceof CompositeComponent compositeSupertype)) {
+				continue;
+			}
+			List<Channel> inheritedChannels = StatechartModelDerivedFeatures.getAllUnfoldedChannels(compositeSupertype);
+			for (PortBinding portBinding : composite.getPortBindings()) {
+				validationResultMessages.addAll(
+					checkPortBindingWithInheritedChannels(portBinding.getInstancePortReference(), inheritedChannels, supertype,
+						new ReferenceInfo(CompositeModelPackage.Literals.PORT_BINDING__INSTANCE_PORT_REFERENCE, portBinding)));
+			}
+			for (CompositePortBinding compositePortBinding : composite.getCompositePortBindings()) {
+				for (PortBinding portBinding : StatechartModelDerivedFeatures.getUnfoldedPortBindings(compositePortBinding)) {
+					validationResultMessages.addAll(
+						checkPortBindingWithInheritedChannels(portBinding.getInstancePortReference(), inheritedChannels, supertype,
+							new ReferenceInfo(CompositeModelPackage.Literals.COMPOSITE_PORT_BINDING__INSTANCE_PORT_REFERENCE, compositePortBinding)));
+				}
+			}
+		}
+
+		return validationResultMessages;
+	}
+
+	private Collection<ValidationResultMessage> checkPortBindingWithInheritedChannels(InstancePortReference port,
+			List<Channel> inheritedChannels, Component supertype, ReferenceInfo referenceInfo) {
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+
+		for (Channel channel : inheritedChannels) {
+			InstancePortReference providedPort = channel.getProvidedPort();
+			// Broadcast ports can be used in multiple places
+			boolean isInProvidedPort = !StatechartModelDerivedFeatures.isBroadcast(providedPort.getPort()) &&
+					StatechartModelDerivedFeatures.equals(providedPort, port);
+			boolean isInRequiredPort = StatechartModelDerivedFeatures.getRequiredPorts(channel).stream()
+					.anyMatch(it -> StatechartModelDerivedFeatures.equals(it, port));
+			if (isInProvidedPort || isInRequiredPort) {
+				validationResultMessages.add(
+					new ValidationResultMessage(ValidationResult.ERROR,
+						port.getInstance().getName() + "." + port.getPort().getName() + " is included in a channel inherited from " +
+							supertype.getName() + "; a port of an instance can be included either in a channel or a port binding",
+								referenceInfo));
+				return validationResultMessages; // A single message per port
+			}
+		}
+
+		return validationResultMessages;
+	}
+
+	public Collection<ValidationResultMessage> checkTransitionsOfInheritedStateNodes(Transition transition) {
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+
+		StatechartDefinition statechart = StatechartModelDerivedFeatures.getContainingStatechart(transition);
+		if (statechart == null) {
+			return validationResultMessages;
+		}
+		List<StatechartDefinition> hierarchy = StatechartModelDerivedFeatures.getSelfAndSupertypes(statechart).stream()
+				.filter(it -> it instanceof StatechartDefinition)
+				.map(it -> (StatechartDefinition) it).toList();
+		StateNode source = transition.getSourceState();
+		StateNode target = transition.getTargetState();
+		boolean isSourceInherited = false;
+		boolean isTargetInherited = false;
+		if (source != null) {
+			StatechartDefinition sourceStatechart = StatechartModelDerivedFeatures.getContainingStatechart(source);
+			if (sourceStatechart != statechart) {
+				if (hierarchy.contains(sourceStatechart)) {
+					isSourceInherited = true;
+				}
+				else {
+					validationResultMessages.add(
+						new ValidationResultMessage(ValidationResult.ERROR,
+							"Transitions can connect only state nodes of their statechart and its supertypes",
+								new ReferenceInfo(StatechartModelPackage.Literals.TRANSITION__SOURCE_STATE)));
+				}
+			}
+		}
+		if (target != null) {
+			StatechartDefinition targetStatechart = StatechartModelDerivedFeatures.getContainingStatechart(target);
+			if (targetStatechart != statechart) {
+				if (hierarchy.contains(targetStatechart)) {
+					isTargetInherited = true;
+				}
+				else {
+					validationResultMessages.add(
+						new ValidationResultMessage(ValidationResult.ERROR,
+							"Transitions can connect only state nodes of their statechart and its supertypes",
+								new ReferenceInfo(StatechartModelPackage.Literals.TRANSITION__TARGET_STATE)));
+				}
+			}
+		}
+
+		if (isSourceInherited) {
+			// The existing node and transition rules handle the transitions defined in the statechart of the node
+			if (source instanceof EntryState || source instanceof MergeState || source instanceof JoinState) {
+				validationResultMessages.add(
+					new ValidationResultMessage(ValidationResult.ERROR,
+						"Inherited entry, merge and join nodes must not have additional outgoing transitions",
+							new ReferenceInfo(StatechartModelPackage.Literals.TRANSITION__SOURCE_STATE)));
+			}
+			StatechartDefinition sourceStatechart = StatechartModelDerivedFeatures.getContainingStatechart(source);
+			List<Transition> outgoingTransitions = hierarchy.stream()
+					.flatMap(it -> it.getTransitions().stream())
+					.filter(it -> it != transition && it.getSourceState() == source).toList();
+			List<Transition> addedOutgoingTransitions = outgoingTransitions.stream()
+					.filter(it -> StatechartModelDerivedFeatures.getContainingStatechart(it) != sourceStatechart).toList();
+			if (transition.getGuard() instanceof ElseExpression &&
+					addedOutgoingTransitions.stream().anyMatch(it -> it.getGuard() instanceof ElseExpression)) {
+				validationResultMessages.add(
+					new ValidationResultMessage(ValidationResult.ERROR,
+						"Only a single transition with and else expression can go out of a certain node",
+							new ReferenceInfo(StatechartModelPackage.Literals.ABSTRACT_TRANSITION__GUARD)));
+			}
+			if (source instanceof State && StatechartModelDerivedFeatures.isUnguardedTimedTransition(transition) &&
+					outgoingTransitions.stream().anyMatch(it -> StatechartModelDerivedFeatures.isUnguardedTimedTransition(it))) {
+				validationResultMessages.add(
+					new ValidationResultMessage(ValidationResult.ERROR,
+						"The source state has multiple transitions with occluding timing specifications",
+							new ReferenceInfo(StatechartModelPackage.Literals.ABSTRACT_TRANSITION__TRIGGER)));
+			}
+			if (checkTransitionDeterminism(transition, addedOutgoingTransitions) != null) {
+				validationResultMessages.add(
+					new ValidationResultMessage(ValidationResult.WARNING,
+						"This transitions is in a non-deterministic relation with other transitions from the same source",
+							new ReferenceInfo(StatechartModelPackage.Literals.ABSTRACT_TRANSITION__TRIGGER)));
+			}
+		}
+		if (isTargetInherited) {
+			if (target instanceof ChoiceState || target instanceof ForkState) {
+				validationResultMessages.add(
+					new ValidationResultMessage(ValidationResult.ERROR,
+						"Inherited choice and fork nodes must not have additional incoming transitions",
+							new ReferenceInfo(StatechartModelPackage.Literals.TRANSITION__TARGET_STATE)));
+			}
+		}
+
+		return validationResultMessages;
+	}
+
+
+	public Collection<ValidationResultMessage> checkComponentInstanceType(ComponentInstance instance) {
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+
+		Component type = null;
+		try {
+			type = StatechartModelDerivedFeatures.getDerivedType(instance);
+		} catch (IllegalArgumentException e) {
+			// Unresolved type, reported by the linker
+		}
+		if (type != null && type.isAbstract()) {
+			EStructuralFeature typeFeature = instance.eClass().getEStructuralFeature("type");
+			validationResultMessages.add(
+				new ValidationResultMessage(ValidationResult.ERROR,
+					"Abstract components cannot be instantiated: " + type.getName(),
+						new ReferenceInfo((typeFeature != null) ? typeFeature :
+							ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
+		}
+
+		return validationResultMessages;
+	}
+
+	/**
+	 * Reports an error if the given component, referred to through the given feature
+	 * by an element that executes it (e.g., code generation), is abstract.
+	 */
+	protected Collection<ValidationResultMessage> checkNonAbstractComponent(Component component,
+			EStructuralFeature feature) {
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+
+		if (component != null && component.isAbstract()) {
+			validationResultMessages.add(
+				new ValidationResultMessage(ValidationResult.ERROR,
+					"Abstract components cannot be referred to here: " + component.getName(),
+						new ReferenceInfo(feature)));
+		}
+
 		return validationResultMessages;
 	}
 	
@@ -250,8 +664,10 @@ public class StatechartModelValidator extends ActionModelValidator {
 	public Collection<ValidationResultMessage> checkArgumentTypes(ArgumentedElement element) {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
 		try {
-			List<ParameterDeclaration> parameterDeclarations =
-					StatechartModelDerivedFeatures.getParameterDeclarations(element);
+			List<ParameterDeclaration> parameterDeclarations = (element instanceof ComponentInstance instance) ?
+					// Inherited parameters precede the own ones
+					StatechartModelDerivedFeatures.getAllParameterDeclarationsWithInherited(StatechartModelDerivedFeatures.getDerivedType(instance)) :
+						StatechartModelDerivedFeatures.getParameterDeclarations(element);
 			validationResultMessages.addAll(
 					super.checkArgumentTypes(element, parameterDeclarations));
 		} catch (IllegalArgumentException e) {
@@ -344,10 +760,14 @@ public class StatechartModelValidator extends ActionModelValidator {
 		if (!StatechartModelDerivedFeatures.isAdaptiveContract(statechart)) {
 			validationResultMessages.add(
 				new ValidationResultMessage(ValidationResult.ERROR, 
-					"States with state contracts can be defined only in adaptive contract statecharts", 
+					"States with state contracts can be defined only in adaptive contract statecharts",
 						new ReferenceInfo(ContractModelPackage.Literals.STATE_CONTRACT_ANNOTATION__CONTRACT_STATECHART)));
 		}
-		
+		// Contract statecharts are executed
+		validationResultMessages.addAll(
+			checkNonAbstractComponent(annotation.getContractStatechart(),
+				ContractModelPackage.Literals.STATE_CONTRACT_ANNOTATION__CONTRACT_STATECHART));
+
 //		if (annotation.isSetToSelf() && annotation.isHasHistory()) {
 //			validationResultMessages.add(new ValidationResultMessage(ValidationResult.ERROR, 
 //				"A state contract is either set to self or has histroy", 
@@ -539,6 +959,10 @@ public class StatechartModelValidator extends ActionModelValidator {
 			for (Port port : component.getPorts()) {
 				usedInterfaces.add(port.getInterfaceRealization().getInterface());
 			}
+			Component supertype = component.getSupertype();
+			if (supertype != null) {
+				usedComponents.add(supertype);
+			}
 			if (component instanceof CompositeComponent) {
 				Collection<? extends ComponentInstance> derivedComponents =
 						StatechartModelDerivedFeatures.getDerivedComponents((CompositeComponent) component);
@@ -622,7 +1046,11 @@ public class StatechartModelValidator extends ActionModelValidator {
 	
 	public Collection<ValidationResultMessage> checkUnusedDeclarations(Component component) {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
-		
+
+		if (component.isAbstract()) {
+			// Declarations of abstract components can be used by their subtypes
+			return validationResultMessages;
+		}
 		List<Declaration> declarations = ecoreUtil.getAllContentsOfType(component, Declaration.class);
 		
 		Set<Declaration> usedDeclarations = new HashSet<Declaration>();
@@ -651,6 +1079,11 @@ public class StatechartModelValidator extends ActionModelValidator {
 	
 	public Collection<ValidationResultMessage> checkUnusedTimeoutDeclarations(TimeoutDeclaration declaration) {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+		Component component = StatechartModelDerivedFeatures.getContainingComponent(declaration);
+		if (component != null && component.isAbstract()) {
+			// Timeouts of abstract components can be used by their subtypes
+			return validationResultMessages;
+		}
 		Collection<SetTimeoutAction> timeoutSettings = ecoreUtil.getAllContentsOfType(
 				ecoreUtil.getRoot(declaration), SetTimeoutAction.class).stream()
 					.filter(it -> it.getTimeoutDeclaration() == declaration)
@@ -1558,7 +1991,6 @@ public class StatechartModelValidator extends ActionModelValidator {
 		return validationResultMessages;
 	}
 	
-	
 	public Collection<ValidationResultMessage> checkCircularDependencies(Component component) {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
 		Component referringComponent = StatechartModelDerivedFeatures.getReferringSubcomponent(component);
@@ -1568,9 +2000,21 @@ public class StatechartModelValidator extends ActionModelValidator {
 					"This component is in a dependency circle, referred by component " + referringComponent.getName() +
 					"; composite systems must have an acyclical dependency hierarchy",
 						new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
+		}
+		// Subtypes inherit the contained instances of their supertypes
+		else if (StatechartModelDerivedFeatures.getReferringSubtype(component) == null) { // Pure supertype circles are reported in checkSupertype
+			Component referringComponentWithInheritance = StatechartModelDerivedFeatures.getReferringComponentWithInheritance(component);
+			if (referringComponentWithInheritance != null) {
+				validationResultMessages.add(
+					new ValidationResultMessage(ValidationResult.ERROR,
+						"This component is in a dependency circle (considering inheritance), referred by component " +
+							referringComponentWithInheritance.getName() + "; composite systems must have an acyclical dependency hierarchy",
+								new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
 			}
+		}
 		return validationResultMessages;
 	}
+
 	
 	public Collection<ValidationResultMessage> checkMultipleImports(Package gammaPackage) {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
@@ -1592,15 +2036,17 @@ public class StatechartModelValidator extends ActionModelValidator {
 	
 	public Collection<ValidationResultMessage> checkParameters(ComponentInstance instance) {
 		Component type = StatechartModelDerivedFeatures.getDerivedType(instance);
-		return super.checkArgumentTypes(instance, type);
+		// Inherited parameters precede the own ones
+		return super.checkArgumentTypes(instance, StatechartModelDerivedFeatures.getAllParameterDeclarationsWithInherited(type));
 	}
 	
 	public Collection<ValidationResultMessage> checkComponentInstanceArguments(ComponentInstance instance) {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
 		try {
 			Component type = StatechartModelDerivedFeatures.getDerivedType(instance);
-			List<ParameterDeclaration> parameters = type.getParameterDeclarations();
-			List<Expression> arguments = ExpressionModelDerivedFeatures.getAllArguments(type, instance);
+			// Inherited parameters precede the own ones
+			List<ParameterDeclaration> parameters = StatechartModelDerivedFeatures.getAllParameterDeclarationsWithInherited(type);
+			List<Expression> arguments = ExpressionModelDerivedFeatures.getAllArguments(parameters, instance.getArguments());
 			for (int i = 0; i < parameters.size(); ++i) {
 				ParameterDeclaration parameter = parameters.get(i);
 				Expression argument = arguments.get(i);
@@ -1627,6 +2073,10 @@ public class StatechartModelValidator extends ActionModelValidator {
 			// Not checking AsynchronousAdapters or port bindings not contained by CompositeComponents
 			return validationResultMessages;
 		}
+		if (type.isAbstract()) {
+			// Abstract components can leave ports unconnected
+			return validationResultMessages;
+		}
 		Collection<Port> unusedPorts = StatechartModelDerivedFeatures.getUnusedPorts(instance);
 		if (!unusedPorts.isEmpty()) {
 			validationResultMessages.add(
@@ -1646,7 +2096,7 @@ public class StatechartModelValidator extends ActionModelValidator {
 		ComponentInstance instance = instancePortReference.getInstance();
 		EObject container = portBinding.eContainer();
 		List<PortBinding> portBindings = (container instanceof CompositeComponent composite) ?
-				StatechartModelDerivedFeatures.getAllUnfoldedPortBindings(composite) : // Considering composite port bindings, too
+				StatechartModelDerivedFeatures.getAllUnfoldedPortBindingsWithInherited(composite) : // Considering composite port bindings and inherited bindings, too
 					ecoreUtil.getContentsOfType(container, PortBinding.class); // E.g., phase annotations
 		List<Event> outputEvents = StatechartModelDerivedFeatures.getOutputEvents(systemPort);
 		if (!outputEvents.isEmpty() && // Valid for only input ports
@@ -1674,7 +2124,7 @@ public class StatechartModelValidator extends ActionModelValidator {
 			return validationResultMessages;
 		}
 		// The same rules as for simple port bindings, applied to the contained simple ports
-		List<PortBinding> portBindings = StatechartModelDerivedFeatures.getAllUnfoldedPortBindings(composite);
+		List<PortBinding> portBindings = StatechartModelDerivedFeatures.getAllUnfoldedPortBindingsWithInherited(composite); // Considering inherited bindings, too
 		for (PortBinding unfoldedPortBinding : StatechartModelDerivedFeatures.getUnfoldedPortBindings(compositePortBinding)) {
 			Port systemPort = unfoldedPortBinding.getCompositeSystemPort();
 			InstancePortReference instancePortReference = unfoldedPortBinding.getInstancePortReference();
@@ -1745,7 +2195,7 @@ public class StatechartModelValidator extends ActionModelValidator {
 	public Collection<ValidationResultMessage> checkPortBinding(AbstractPort port) {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
 		Component container = StatechartModelDerivedFeatures.getContainingComponent(port);
-		if (container instanceof CompositeComponent componentDefinition) {
+		if (container instanceof CompositeComponent componentDefinition && !container.isAbstract()) { // Abstract components can leave ports unconnected
 			for (PortBinding binding : componentDefinition.getPortBindings()) {
 				if (binding.getCompositeSystemPort() == port) {
 					return validationResultMessages;
@@ -1797,7 +2247,7 @@ public class StatechartModelValidator extends ActionModelValidator {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
 		
 		CompositeComponent root = StatechartModelDerivedFeatures.getContainingCompositeComponent(channel);
-		Collection<PortBinding> portDefinitions = StatechartModelDerivedFeatures.getAllUnfoldedPortBindings(root);
+		Collection<PortBinding> portDefinitions = StatechartModelDerivedFeatures.getAllUnfoldedPortBindingsWithInherited(root);
 		for (PortBinding portDefinition : portDefinitions) {
 			// Broadcast ports can be used in multiple places
 			InstancePortReference providedPort = channel.getProvidedPort();
@@ -1825,7 +2275,7 @@ public class StatechartModelValidator extends ActionModelValidator {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
 		
 		CompositeComponent parentComponent = StatechartModelDerivedFeatures.getContainingCompositeComponent(channel);
-		Collection<PortBinding> portDefinitions = StatechartModelDerivedFeatures.getAllUnfoldedPortBindings(parentComponent);
+		Collection<PortBinding> portDefinitions = StatechartModelDerivedFeatures.getAllUnfoldedPortBindingsWithInherited(parentComponent);
 		for (PortBinding portDefinition : portDefinitions) {
 			for (InstancePortReference output : channel.getRequiredPorts()) {
 				if (StatechartModelDerivedFeatures.equals(output, portDefinition.getInstancePortReference())) {
@@ -1844,7 +2294,7 @@ public class StatechartModelValidator extends ActionModelValidator {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
 		
 		CompositeComponent parentComponent = StatechartModelDerivedFeatures.getContainingCompositeComponent(compositeChannel);
-		Collection<PortBinding> portDefinitions = StatechartModelDerivedFeatures.getAllUnfoldedPortBindings(parentComponent);
+		Collection<PortBinding> portDefinitions = StatechartModelDerivedFeatures.getAllUnfoldedPortBindingsWithInherited(parentComponent);
 		// The same rules as for simple channels, applied to the contained simple ports
 		for (Channel channel : StatechartModelDerivedFeatures.getUnfoldedChannels(compositeChannel)) {
 			InstancePortReference providedPort = channel.getProvidedPort();
@@ -1879,8 +2329,8 @@ public class StatechartModelValidator extends ActionModelValidator {
 		}
 		
 		// Checking provided instance ports in different channels
-		Collection<InstancePortReference> instancePortReferences = ecoreUtil.
-				getAllContentsOfType(parentComponent, InstancePortReference.class);
+		Collection<InstancePortReference> instancePortReferences =
+				StatechartModelDerivedFeatures.getAllContentsOfTypeWithInherited(parentComponent, InstancePortReference.class);
 		for (InstancePortReference instancePortReference : instancePortReferences.stream()
 					.filter(it -> it != channel.getProvidedPort() && it.eContainer() instanceof Channel)
 					.toList()) {
@@ -1896,7 +2346,7 @@ public class StatechartModelValidator extends ActionModelValidator {
 		// Broadcast ports can be shared with composite channels, as those cannot express broadcast channels
 		InstancePortReference providedPort = channel.getProvidedPort();
 		if (!StatechartModelDerivedFeatures.isBroadcast(providedPort.getPort()) &&
-				StatechartModelDerivedFeatures.getAllUnfoldedCompositeChannelPorts(parentComponent).stream()
+				StatechartModelDerivedFeatures.getAllUnfoldedCompositeChannelPortsWithInherited(parentComponent).stream()
 					.anyMatch(it -> StatechartModelDerivedFeatures.equals(it, providedPort))) {
 			validationResultMessages.add(
 				new ValidationResultMessage(ValidationResult.WARNING,
@@ -1916,8 +2366,8 @@ public class StatechartModelValidator extends ActionModelValidator {
 			return validationResultMessages;
 		}
 		
-		Collection<InstancePortReference> instancePortReferences = ecoreUtil.
-				getAllContentsOfType(parentComponent, InstancePortReference.class);
+		Collection<InstancePortReference> instancePortReferences =
+				StatechartModelDerivedFeatures.getAllContentsOfTypeWithInherited(parentComponent, InstancePortReference.class);
 		// Checking required instance ports in different simple channels
 		for (InstancePortReference instancePortReference : instancePortReferences.stream()
 				.filter(it -> it != channel.getRequiredPort() && it.eContainer() instanceof Channel)
@@ -1930,7 +2380,7 @@ public class StatechartModelValidator extends ActionModelValidator {
 			}
 		}
 		// Checking required instance ports in composite channels
-		if (StatechartModelDerivedFeatures.getAllUnfoldedCompositeChannelPorts(parentComponent).stream()
+		if (StatechartModelDerivedFeatures.getAllUnfoldedCompositeChannelPortsWithInherited(parentComponent).stream()
 				.anyMatch(it -> StatechartModelDerivedFeatures.equals(it, channel.getRequiredPort()))) {
 			validationResultMessages.add(
 				new ValidationResultMessage(ValidationResult.WARNING,
@@ -1950,8 +2400,8 @@ public class StatechartModelValidator extends ActionModelValidator {
 			return validationResultMessages;
 		}
 		
-		Collection<InstancePortReference> instancePortReferences = ecoreUtil.
-				getAllContentsOfType(parentComponent, InstancePortReference.class);
+		Collection<InstancePortReference> instancePortReferences =
+				StatechartModelDerivedFeatures.getAllContentsOfTypeWithInherited(parentComponent, InstancePortReference.class);
 		// Checking required instance ports in different broadcast channels
 		for (InstancePortReference instancePortReference : instancePortReferences.stream()
 				.filter(it -> it.eContainer() != channel && it.eContainer() instanceof Channel)
@@ -1980,7 +2430,7 @@ public class StatechartModelValidator extends ActionModelValidator {
 			}
 		}
 		// Checking required instance ports in composite channels
-		List<InstancePortReference> compositeChannelPorts = StatechartModelDerivedFeatures.getAllUnfoldedCompositeChannelPorts(parentComponent);
+		List<InstancePortReference> compositeChannelPorts = StatechartModelDerivedFeatures.getAllUnfoldedCompositeChannelPortsWithInherited(parentComponent);
 		for (InstancePortReference requiredPort : channel.getRequiredPorts()) {
 			if (compositeChannelPorts.stream()
 					.anyMatch(it -> StatechartModelDerivedFeatures.equals(it, requiredPort))) {
@@ -2007,11 +2457,22 @@ public class StatechartModelValidator extends ActionModelValidator {
 		EObject root = EcoreUtil.getRootContainer(compositeChannel);
 		List<Channel> unfoldedChannels = StatechartModelDerivedFeatures.getUnfoldedChannels(compositeChannel);
 		List<List<InstancePortReference>> channelPorts = new ArrayList<List<InstancePortReference>>();
-		for (Channel channel : ecoreUtil.getAllContentsOfType(root, Channel.class)) {
+		// Inherited channels are considered, too
+		Set<Channel> channels = new LinkedHashSet<Channel>(
+				ecoreUtil.getAllContentsOfType(root, Channel.class));
+		Set<CompositeChannel> compositeChannels = new LinkedHashSet<CompositeChannel>(
+				ecoreUtil.getAllContentsOfType(root, CompositeChannel.class));
+		if (parentComponent != null) {
+			channels.addAll(
+					StatechartModelDerivedFeatures.getAllContentsOfTypeWithInherited(parentComponent, Channel.class));
+			compositeChannels.addAll(
+					StatechartModelDerivedFeatures.getAllContentsOfTypeWithInherited(parentComponent, CompositeChannel.class));
+		}
+		for (Channel channel : channels) {
 			channelPorts.add(
 					StatechartModelDerivedFeatures.getAllPorts(channel));
 		}
-		for (CompositeChannel otherCompositeChannel : ecoreUtil.getAllContentsOfType(root, CompositeChannel.class)) {
+		for (CompositeChannel otherCompositeChannel : compositeChannels) {
 			if (otherCompositeChannel != compositeChannel) {
 				for (Channel channel : StatechartModelDerivedFeatures.getUnfoldedChannels(otherCompositeChannel)) {
 					channelPorts.add(
@@ -2557,16 +3018,57 @@ public class StatechartModelValidator extends ActionModelValidator {
 	public Collection<ValidationResultMessage> checkExecutionLists(CascadeCompositeComponent cascade) {
 		List<SynchronousComponentInstance> components = cascade.getComponents();
 		List<ComponentInstanceReferenceExpression> executionList = cascade.getExecutionList();
-		
-		return checkExecutionList(components, executionList);
+
+		return checkInheritedExecutionList(cascade, components, executionList);
 	}
-	
+
 	public Collection<ValidationResultMessage> checkExecutionLists(
 			ScheduledAsynchronousCompositeComponent scheduledComponent) {
 		List<AsynchronousComponentInstance> components = scheduledComponent.getComponents();
 		List<ComponentInstanceReferenceExpression> executionList = scheduledComponent.getExecutionList();
-		
-		return checkExecutionList(components, executionList);
+
+		return checkInheritedExecutionList(scheduledComponent, components, executionList);
+	}
+
+	/**
+	 * Execution lists are inherited; a subtype adding instances to a supertype with an execution list
+	 * must declare a complete execution list (containing the inherited instances, too) replacing the inherited one.
+	 */
+	private Collection<ValidationResultMessage> checkInheritedExecutionList(SchedulableCompositeComponent component,
+			List<? extends ComponentInstance> components, List<? extends ComponentInstanceReferenceExpression> executionList) {
+		List<Component> supertypes = StatechartModelDerivedFeatures.getSupertypes(component);
+		if (supertypes.isEmpty()) {
+			return checkExecutionList(components, executionList);
+		}
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+		if (executionList.isEmpty()) {
+			// The inherited execution list (if any) is used
+			Optional<SchedulableCompositeComponent> supertypeWithExecutionList = supertypes.stream()
+					.filter(it -> it instanceof SchedulableCompositeComponent)
+					.map(it -> (SchedulableCompositeComponent) it)
+					.filter(it -> !it.getExecutionList().isEmpty())
+					.findFirst();
+			if (supertypeWithExecutionList.isPresent() && !components.isEmpty()) {
+				validationResultMessages.add(
+					new ValidationResultMessage(ValidationResult.ERROR,
+						"This component adds component instances, so it must declare a complete execution list " +
+							"replacing the one inherited from " + supertypeWithExecutionList.get().getName(),
+								new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
+			}
+			return validationResultMessages;
+		}
+		// The declared execution list must contain the inherited instances, too
+		List<ComponentInstance> allComponents = new ArrayList<ComponentInstance>();
+		List<Component> reversedSupertypes = new ArrayList<Component>(supertypes);
+		Collections.reverse(reversedSupertypes);
+		for (Component supertype : reversedSupertypes) {
+			if (supertype instanceof CompositeComponent compositeSupertype) {
+				allComponents.addAll(
+						StatechartModelDerivedFeatures.getDerivedComponents(compositeSupertype));
+			}
+		}
+		allComponents.addAll(components);
+		return checkExecutionList(allComponents, executionList);
 	}
 	
 	private Collection<ValidationResultMessage> checkExecutionList(
@@ -2610,7 +3112,11 @@ public class StatechartModelValidator extends ActionModelValidator {
 			AbstractAsynchronousCompositeComponent compositeComponent) {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
 		
-		List<PortBinding> portBindings = compositeComponent.getPortBindings();
+		if (compositeComponent.isAbstract()) {
+			// Abstract components need not be schedulable
+			return validationResultMessages;
+		}
+		List<PortBinding> portBindings = StatechartModelDerivedFeatures.getAllUnfoldedPortBindingsWithInherited(compositeComponent);
 		if (portBindings.isEmpty()) {
 			validationResultMessages.add(
 				new ValidationResultMessage(ValidationResult.WARNING,
@@ -2752,7 +3258,18 @@ public class StatechartModelValidator extends ActionModelValidator {
 	public Collection<ValidationResultMessage> checkPortFunctionImplementations(StatechartDefinition statechart) {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
 
-		List<FunctionDeclaration> functionDefinitions = statechart.getFunctionDeclarations();
+		if (statechart.isAbstract()) {
+			// Abstract components need not implement the functions of their ports
+			return validationResultMessages;
+		}
+		// Inherited function implementations can implement the functions of the own ports, too
+		List<Component> supertypes = StatechartModelDerivedFeatures.getSupertypes(statechart);
+		List<FunctionDeclaration> functionDefinitions = new ArrayList<FunctionDeclaration>(
+				statechart.getFunctionDeclarations());
+		for (Component supertype : supertypes) {
+			functionDefinitions.addAll(
+					supertype.getFunctionDeclarations());
+		}
 		for (Port port : StatechartModelDerivedFeatures.getAllProvidedPorts(statechart)) {
 			for (FunctionDeclaration interfaceFunctionDeclaration : StatechartModelDerivedFeatures.getAllFunctionDeclarations(port)) {
 				if (!StatechartModelDerivedFeatures.hasDefinition(interfaceFunctionDeclaration) &&
@@ -2764,7 +3281,22 @@ public class StatechartModelValidator extends ActionModelValidator {
 				}
 			}
 		}
-		
+		// The functions of the inherited provided ports must be implemented, too
+		for (Component supertype : supertypes) {
+			for (Port port : supertype.getPorts().stream().filter(it -> StatechartModelDerivedFeatures.isProvided(it)).toList()) {
+				for (FunctionDeclaration interfaceFunctionDeclaration : StatechartModelDerivedFeatures.getAllFunctionDeclarations(port)) {
+					if (!StatechartModelDerivedFeatures.hasDefinition(interfaceFunctionDeclaration) &&
+							!StatechartModelDerivedFeatures.hasMatchingFunctionDeclaration(interfaceFunctionDeclaration, functionDefinitions)) {
+						validationResultMessages.add(
+								new ValidationResultMessage(ValidationResult.ERROR,
+									"The following function declaration of inherited port " + port.getName() +
+										" has no definition: " + interfaceFunctionDeclaration.getName(),
+											new ReferenceInfo(InterfaceModelPackage.Literals.COMPONENT__SUPERTYPE)));
+					}
+				}
+			}
+		}
+
 		return validationResultMessages;
 	}
 	

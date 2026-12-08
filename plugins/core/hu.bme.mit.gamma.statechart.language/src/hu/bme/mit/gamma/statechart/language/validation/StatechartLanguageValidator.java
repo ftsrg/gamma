@@ -107,7 +107,44 @@ public class StatechartLanguageValidator extends AbstractStatechartLanguageValid
 	public void checkComponentSepratation(Component component) {
 		handleValidationResultMessage(statechartModelValidator.checkComponentSepratation(component));
 	}
-	
+
+	// Component inheritance
+
+	@Check
+	public void checkSupertype(Component component) {
+		handleValidationResultMessage(statechartModelValidator.checkSupertype(component));
+	}
+
+	@Check
+	public void checkAbstractComponent(Component component) {
+		handleValidationResultMessage(statechartModelValidator.checkAbstractComponent(component));
+	}
+
+	@Check
+	public void checkInheritedNameClashes(Component component) {
+		handleValidationResultMessage(statechartModelValidator.checkInheritedNameClashes(component));
+	}
+
+	@Check
+	public void checkInheritedPortBindings(CompositeComponent component) {
+		handleValidationResultMessage(statechartModelValidator.checkInheritedPortBindings(component));
+	}
+
+	@Check
+	public void checkPortBindingsWithInheritedChannels(CompositeComponent component) {
+		handleValidationResultMessage(statechartModelValidator.checkPortBindingsWithInheritedChannels(component));
+	}
+
+	@Check
+	public void checkTransitionsOfInheritedStateNodes(Transition transition) {
+		handleValidationResultMessage(statechartModelValidator.checkTransitionsOfInheritedStateNodes(transition));
+	}
+
+	@Check
+	public void checkComponentInstanceType(ComponentInstance instance) {
+		handleValidationResultMessage(statechartModelValidator.checkComponentInstanceType(instance));
+	}
+
 	@Check
 	public void checkUnsupportedTriggers(OpaqueTrigger trigger) {
 		handleValidationResultMessage(statechartModelValidator.checkUnsupportedTriggers(trigger));

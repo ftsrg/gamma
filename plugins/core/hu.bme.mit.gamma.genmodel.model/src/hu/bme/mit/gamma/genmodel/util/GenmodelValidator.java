@@ -1244,4 +1244,36 @@ public class GenmodelValidator extends ExpressionModelValidator {
 		return validationResultMessages;
 	}
 
+	// Tasks executing (or transforming the behavior of) components cannot refer to abstract components
+	
+	public Collection<ValidationResultMessage> checkReferredComponent(ComponentReference componentReference) {
+		return checkNonAbstractComponent(componentReference.getComponent(),
+				GenmodelModelPackage.Literals.COMPONENT_REFERENCE__COMPONENT);
+	}
+	
+	public Collection<ValidationResultMessage> checkReferredComponent(CodeGeneration codeGeneration) {
+		return checkNonAbstractComponent(codeGeneration.getComponent(),
+				GenmodelModelPackage.Literals.CODE_GENERATION__COMPONENT);
+	}
+	
+	public Collection<ValidationResultMessage> checkReferredComponent(EventPriorityTransformation transformation) {
+		return checkNonAbstractComponent(transformation.getStatechart(),
+				GenmodelModelPackage.Literals.EVENT_PRIORITY_TRANSFORMATION__STATECHART);
+	}
+	
+	public Collection<ValidationResultMessage> checkReferredComponent(PhaseStatechartGeneration generation) {
+		return checkNonAbstractComponent(generation.getStatechart(),
+				GenmodelModelPackage.Literals.PHASE_STATECHART_GENERATION__STATECHART);
+	}
+	
+	private Collection<ValidationResultMessage> checkNonAbstractComponent(Component component, EStructuralFeature feature) {
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+		if (component != null && component.isAbstract()) {
+			validationResultMessages.add(new ValidationResultMessage(ValidationResult.ERROR,
+					"Abstract components cannot be referred to in tasks: " + component.getName(),
+					new ReferenceInfo(feature)));
+		}
+		return validationResultMessages;
+	}
+	
 }

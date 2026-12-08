@@ -16,11 +16,14 @@ import hu.bme.mit.gamma.genmodel.model.AdaptiveContractTestGeneration
 import hu.bme.mit.gamma.genmodel.model.AnalysisModelTransformation
 import hu.bme.mit.gamma.genmodel.model.AsynchronousInstanceConstraint
 import hu.bme.mit.gamma.genmodel.model.CodeGeneration
+import hu.bme.mit.gamma.genmodel.model.ComponentReference
 import hu.bme.mit.gamma.genmodel.model.EventMapping
+import hu.bme.mit.gamma.genmodel.model.EventPriorityTransformation
 import hu.bme.mit.gamma.genmodel.model.FmeaTableGeneration
 import hu.bme.mit.gamma.genmodel.model.GenModel
 import hu.bme.mit.gamma.genmodel.model.InterfaceMapping
 import hu.bme.mit.gamma.genmodel.model.OrchestratingConstraint
+import hu.bme.mit.gamma.genmodel.model.PhaseStatechartGeneration
 import hu.bme.mit.gamma.genmodel.model.RegionDecomposition
 import hu.bme.mit.gamma.genmodel.model.SafetyAssessment
 import hu.bme.mit.gamma.genmodel.model.SemanticDiff
@@ -102,6 +105,26 @@ class GenModelValidator extends AbstractGenModelValidator {
 	@Check
 	def checkMinimumMaximumOrchestrationPeriodValues(OrchestratingConstraint orchestratingConstraint) {
 		handleValidationResultMessage(genmodelValidator.checkMinimumMaximumOrchestrationPeriodValues(orchestratingConstraint))
+	}
+	
+	@Check
+	def checkReferredComponent(ComponentReference componentReference) {
+		handleValidationResultMessage(genmodelValidator.checkReferredComponent(componentReference))
+	}
+	
+	@Check
+	def checkReferredComponent(CodeGeneration codeGeneration) {
+		handleValidationResultMessage(genmodelValidator.checkReferredComponent(codeGeneration))
+	}
+	
+	@Check
+	def checkReferredComponent(EventPriorityTransformation transformation) {
+		handleValidationResultMessage(genmodelValidator.checkReferredComponent(transformation))
+	}
+	
+	@Check
+	def checkReferredComponent(PhaseStatechartGeneration generation) {
+		handleValidationResultMessage(genmodelValidator.checkReferredComponent(generation))
 	}
 	
 	@Check

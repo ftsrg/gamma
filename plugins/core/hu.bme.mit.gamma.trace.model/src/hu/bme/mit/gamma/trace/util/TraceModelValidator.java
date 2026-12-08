@@ -210,5 +210,10 @@ public class TraceModelValidator extends StatechartModelValidator {
 		
 		return validationResultMessages;
 	}
+
+	public Collection<ValidationResultMessage> checkTraceComponent(ExecutionTrace trace) {
+		// Traces are executions of concrete components
+		return checkNonAbstractComponent(trace.getComponent(), TraceModelPackage.Literals.EXECUTION_TRACE__COMPONENT);
+	}
 	
 }

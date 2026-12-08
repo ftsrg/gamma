@@ -31,6 +31,7 @@ import java.util.stream.Collectors;
 
 import org.eclipse.emf.common.util.TreeIterator;
 import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.ecore.EPackage;
 import org.eclipse.emf.ecore.util.EcoreUtil;
 
 import hu.bme.mit.gamma.action.derivedfeatures.ActionModelDerivedFeatures;
@@ -85,6 +86,7 @@ import hu.bme.mit.gamma.statechart.composite.SimpleChannel;
 import hu.bme.mit.gamma.statechart.composite.SynchronousComponent;
 import hu.bme.mit.gamma.statechart.composite.SynchronousComponentInstance;
 import hu.bme.mit.gamma.statechart.contract.AdaptiveContractAnnotation;
+import hu.bme.mit.gamma.statechart.contract.ContractModelPackage;
 import hu.bme.mit.gamma.statechart.contract.HasInitialOutputsBlockAnnotation;
 import hu.bme.mit.gamma.statechart.contract.NegativeContractStatechartAnnotation;
 import hu.bme.mit.gamma.statechart.contract.ScenarioAllowedWaitAnnotation;
@@ -122,6 +124,7 @@ import hu.bme.mit.gamma.statechart.interface_.WrapperComponentAnnotation;
 import hu.bme.mit.gamma.statechart.phase.History;
 import hu.bme.mit.gamma.statechart.phase.MissionPhaseAnnotation;
 import hu.bme.mit.gamma.statechart.phase.MissionPhaseStateAnnotation;
+import hu.bme.mit.gamma.statechart.phase.PhaseModelPackage;
 import hu.bme.mit.gamma.statechart.statechart.AbstractTransition;
 import hu.bme.mit.gamma.statechart.statechart.AnyPortEventReference;
 import hu.bme.mit.gamma.statechart.statechart.AsynchronousStatechartDefinition;
@@ -3788,6 +3791,136 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 		}
 		
 		return null;
+	}
+	
+	// Component inheritance
+	
+	/**
+	 * Returns a component that depends on the given root component, considering both
+	 * the types of the contained instances and the supertypes (whose instances are inherited).
+	 */
+	public static Component getReferringComponentWithInheritance(Component rootComponent) {
+		Set<Component> visitedComponents = new HashSet<Component>();
+		Queue<Component> components = new LinkedList<Component>();
+		components.add(rootComponent);
+		while (!components.isEmpty()) {
+			Component component = components.poll();
+			List<Component> dependencies = new ArrayList<Component>();
+			for (ComponentInstance instance : getInstances(component)) {
+				try {
+					dependencies.add(
+							getDerivedType(instance));
+				} catch (IllegalArgumentException e) {
+					// Unresolved type, reported by the linker
+				}
+			}
+			Component supertype = component.getSupertype();
+			if (supertype != null) {
+				dependencies.add(supertype);
+			}
+			for (Component dependency : dependencies) {
+				if (dependency == rootComponent) {
+					return component;
+				}
+				if (visitedComponents.add(dependency)) {
+					components.add(dependency);
+				}
+			}
+		}
+		return null;
+	}
+	
+	/**
+	 * Returns the direct and indirect supertypes of the given component (the nearest first),
+	 * terminating even if the supertype hierarchy is circular.
+	 */
+	public static List<Component> getSupertypes(Component component) {
+		List<Component> supertypes = new ArrayList<Component>();
+		Component supertype = component.getSupertype();
+		while (supertype != null && supertype != component && !supertypes.contains(supertype)) {
+			supertypes.add(supertype);
+			supertype = supertype.getSupertype();
+		}
+		return supertypes;
+	}
+	
+	public static List<Component> getSelfAndSupertypes(Component component) {
+		List<Component> components = new ArrayList<Component>();
+		components.add(component);
+		components.addAll(
+				getSupertypes(component));
+		return components;
+	}
+	
+	/**
+	 * Returns the component in the supertype hierarchy of the given component, whose supertype is the given component.
+	 */
+	public static Component getReferringSubtype(Component component) {
+		Set<Component> visitedComponents = new HashSet<Component>();
+		Component actualComponent = component;
+		while (actualComponent != null && visitedComponents.add(actualComponent)) {
+			Component supertype = actualComponent.getSupertype();
+			if (supertype == component) {
+				return actualComponent;
+			}
+			actualComponent = supertype;
+		}
+		return null;
+	}
+	
+	/**
+	 * Returns the parameters of the given component, preceded by the inherited ones (the farthest supertype first).
+	 */
+	public static List<ParameterDeclaration> getAllParameterDeclarationsWithInherited(Component component) {
+		List<Component> hierarchy = getSelfAndSupertypes(component);
+		Collections.reverse(hierarchy);
+		return hierarchy.stream().flatMap(it -> it.getParameterDeclarations().stream()).toList();
+	}
+	
+	public static List<PortBinding> getAllUnfoldedPortBindingsWithInherited(CompositeComponent composite) {
+		List<PortBinding> portBindings = new ArrayList<PortBinding>();
+		for (Component component : getSelfAndSupertypes(composite)) {
+			if (component instanceof CompositeComponent compositeComponent) {
+				portBindings.addAll(
+						getAllUnfoldedPortBindings(compositeComponent));
+			}
+		}
+		return portBindings;
+	}
+	
+	public static List<InstancePortReference> getAllUnfoldedCompositeChannelPortsWithInherited(CompositeComponent composite) {
+		List<InstancePortReference> ports = new ArrayList<InstancePortReference>();
+		for (Component component : getSelfAndSupertypes(composite)) {
+			if (component instanceof CompositeComponent compositeComponent) {
+				ports.addAll(
+						getAllUnfoldedCompositeChannelPorts(compositeComponent));
+			}
+		}
+		return ports;
+	}
+	
+	public static <T extends EObject> List<T> getAllContentsOfTypeWithInherited(Component component, Class<T> type) {
+		Set<T> contents = new LinkedHashSet<T>();
+		for (Component actualComponent : getSelfAndSupertypes(component)) {
+			contents.addAll(
+					ecoreUtil.getAllContentsOfType(actualComponent, type));
+		}
+		return new ArrayList<T>(contents);
+	}
+	
+	public static boolean isContractOrMissionPhaseStatechart(Component component) {
+		if (!(component instanceof StatechartDefinition statechart)) {
+			return false;
+		}
+		List<EPackage> packages = List.of(ContractModelPackage.eINSTANCE, PhaseModelPackage.eINSTANCE);
+		return ecoreUtil.getAllContentsOfType(statechart, EObject.class).stream()
+				.anyMatch(it -> packages.contains(it.eClass().getEPackage()));
+	}
+	
+	public static boolean isUnguardedTimedTransition(Transition transition) {
+		return transition.getTrigger() instanceof EventTrigger eventTrigger &&
+				eventTrigger.getEventReference() instanceof ClockTickReference &&
+				transition.getGuard() == null;
 	}
 	
 	public static StatechartDefinition getContainingStatechart(EObject object) {

@@ -84,10 +84,10 @@ public class StatechartLanguageFormatter extends AbstractDeclarativeFormatter {
         c.setLinewrap(1, 1, 2).after(f.getCompositeChannelRule());
         c.setLinewrap(1, 1, 2).after(f.getSynchronousComponentInstanceRule());
         c.setLinewrap(1, 1, 2).after(f.getAsynchronousComponentInstanceRule());
-        c.setLinewrap(1, 1, 2).after(f.getCascadeCompositeComponentAccess().getGroup_7());
-        c.setLinewrap(1, 1, 2).after(f.getCascadeCompositeComponentAccess().getGroup_8());
-        c.setLinewrap(1, 1, 2).after(f.getScheduledAsynchronousCompositeComponentAccess().getGroup_7());
-        c.setLinewrap(1, 1, 2).after(f.getScheduledAsynchronousCompositeComponentAccess().getGroup_8());
+        c.setLinewrap(1, 1, 2).after(f.getCascadeCompositeComponentAccess().getGroup_9());
+        c.setLinewrap(1, 1, 2).after(f.getCascadeCompositeComponentAccess().getGroup_10());
+        c.setLinewrap(1, 1, 2).after(f.getScheduledAsynchronousCompositeComponentAccess().getGroup_9());
+        c.setLinewrap(1, 1, 2).after(f.getScheduledAsynchronousCompositeComponentAccess().getGroup_10());
         // Set line wrap after variable bindings
         c.setLinewrap(1, 1, 2).before(f.getMissionPhaseStateAnnotationAccess().getGroup_4());
         c.setIndentationIncrement().before(f.getMissionPhaseStateAnnotationAccess().getGroup_4());
@@ -112,12 +112,12 @@ public class StatechartLanguageFormatter extends AbstractDeclarativeFormatter {
         // No space around guards 
         c.setNoSpace().around(f.getTransitionAccess().getGuardAssignment_7_1_1());
         // No space before parameters and arguments 
-        c.setNoSpace().before(f.getSynchronousStatechartDefinitionAccess().getGroup_3());
-        c.setNoSpace().before(f.getAsynchronousStatechartDefinitionAccess().getGroup_5());
-        c.setNoSpace().before(f.getSynchronousCompositeComponentAccess().getGroup_3());
-        c.setNoSpace().before(f.getCascadeCompositeComponentAccess().getGroup_3());
+        c.setNoSpace().before(f.getSynchronousStatechartDefinitionAccess().getGroup_5());
+        c.setNoSpace().before(f.getAsynchronousStatechartDefinitionAccess().getGroup_7());
+        c.setNoSpace().before(f.getSynchronousCompositeComponentAccess().getGroup_5());
+        c.setNoSpace().before(f.getCascadeCompositeComponentAccess().getGroup_5());
         c.setNoSpace().before(f.getAsynchronousAdapterAccess().getGroup_3());
-        c.setNoSpace().before(f.getAsynchronousCompositeComponentAccess().getGroup_3());
+        c.setNoSpace().before(f.getAsynchronousCompositeComponentAccess().getGroup_5());
         c.setNoSpace().before(f.getAsynchronousComponentInstanceAccess().getGroup_4());
         c.setNoSpace().before(f.getSynchronousComponentInstanceAccess().getGroup_4());
         c.setNoSpace().before(f.getEventAccess().getGroup_4());

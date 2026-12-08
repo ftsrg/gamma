@@ -11,6 +11,7 @@
 package hu.bme.mit.gamma.property.language.validation
 
 import hu.bme.mit.gamma.property.model.Contract
+import hu.bme.mit.gamma.property.model.PropertyPackage
 import hu.bme.mit.gamma.property.util.PropertyModelValidator
 import hu.bme.mit.gamma.statechart.composite.ComponentInstanceReferenceExpression
 import org.eclipse.xtext.validation.Check
@@ -23,6 +24,11 @@ class PropertyLanguageValidator extends AbstractPropertyLanguageValidator {
 		super.expressionModelValidator = validator
 		super.actionModelValidator = validator
 		super.statechartModelValidator = validator
+	}
+	
+	@Check
+	def checkPropertyPackageComponent(PropertyPackage propertyPackage) {
+		handleValidationResultMessage(validator.checkPropertyPackageComponent(propertyPackage))
 	}
 	
 	@Check

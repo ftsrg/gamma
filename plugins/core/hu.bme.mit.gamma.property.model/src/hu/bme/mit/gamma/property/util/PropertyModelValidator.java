@@ -234,5 +234,10 @@ public class PropertyModelValidator extends StatechartModelValidator {
 		}
 		return validationResultMessages;
 	}
+
+	public Collection<ValidationResultMessage> checkPropertyPackageComponent(PropertyPackage propertyPackage) {
+		// Properties refer to concrete (executable) components
+		return checkNonAbstractComponent(propertyPackage.getComponent(), PropertyModelPackage.Literals.PROPERTY_PACKAGE__COMPONENT);
+	}
 	
 }
