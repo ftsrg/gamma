@@ -73,7 +73,8 @@ public class TraceModelDerivedFeatures extends ExpressionModelDerivedFeatures {
 		}
 		if (element instanceof ExecutionTrace trace) {
 			Component component = trace.getComponent();
-			return component.getParameterDeclarations();
+			// Inherited parameters precede the own ones
+			return StatechartModelDerivedFeatures.getAllParameterDeclarationsWithInherited(component);
 		}
 		throw new IllegalArgumentException("Not supported element: " + element);
 	}

@@ -663,6 +663,15 @@ public class StatechartModelValidator extends ActionModelValidator {
 	
 	public Collection<ValidationResultMessage> checkArgumentTypes(ArgumentedElement element) {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+		if (element instanceof FunctionAccessExpression) {
+			// Function calls are validated (once) by checkFunctionAccessExpression in every language
+			return validationResultMessages;
+		}
+		if (element instanceof RaiseEventAction raiseEvent &&
+				StatechartModelDerivedFeatures.isUnresolved(raiseEvent.getEvent())) {
+			// The unresolved event is reported by the linker; its parameters are unknown
+			return validationResultMessages;
+		}
 		try {
 			List<ParameterDeclaration> parameterDeclarations = (element instanceof ComponentInstance instance) ?
 					// Inherited parameters precede the own ones
@@ -1317,8 +1326,14 @@ public class StatechartModelValidator extends ActionModelValidator {
 		
 		Port port = raiseEvent.getPort();
 		Event event = raiseEvent.getEvent();
+		if (StatechartModelDerivedFeatures.isUnresolved(port) || StatechartModelDerivedFeatures.isUnresolved(event)) {
+			// Unresolved references are reported by the linker
+			return validationResultMessages;
+		}
 		List<ParameterDeclaration> parameterDeclarations = event.getParameterDeclarations();
-		List<Expression> arguments = ExpressionModelDerivedFeatures.getAllArguments(event, raiseEvent);
+		// Must not throw exceptions for invalid argument lists: an exception would prevent
+		// the subsequent checks of this element from running, depending on the (unspecified) order of checks
+		List<Expression> arguments = ExpressionModelDerivedFeatures.getAllArgumentsWithNullFiltered(event, raiseEvent);
 		List<Event> outputEvents = StatechartModelDerivedFeatures.getOutputEvents(port);
 		if (!outputEvents.contains(event)) {
 			validationResultMessages.add(
@@ -1328,10 +1343,7 @@ public class StatechartModelValidator extends ActionModelValidator {
 			return validationResultMessages;
 		}
 		if (arguments.size() != parameterDeclarations.size()) {
-			validationResultMessages.add(
-				new ValidationResultMessage(ValidationResult.ERROR, 
-					"The number of arguments must match the number of parameters", 
-						new ReferenceInfo(ExpressionModelPackage.Literals.ARGUMENTED_ELEMENT__ARGUMENTS)));
+			// Reported (once) by checkArgumentTypes(ArgumentedElement)
 			return validationResultMessages;
 		}
 		if (!arguments.isEmpty()) {
@@ -1343,7 +1355,7 @@ public class StatechartModelValidator extends ActionModelValidator {
 				if (otherRaiseEvent.eContainmentFeature() == raiseEvent.eContainmentFeature() &&
 							otherRaiseEvent.getPort() == port &&
 							otherRaiseEvent.getEvent() == event &&
-						!ExpressionModelDerivedFeatures.getAllArguments(event, otherRaiseEvent).isEmpty()) {
+						!ExpressionModelDerivedFeatures.getAllArgumentsWithNullFiltered(event, otherRaiseEvent).isEmpty()) {
 					validationResultMessages.add(
 						new ValidationResultMessage(ValidationResult.WARNING, 
 							"This event raise argument is overriden by other event raise arguments", 
@@ -1935,8 +1947,9 @@ public class StatechartModelValidator extends ActionModelValidator {
 					Event event = lhsRaiseEvent.getEvent();
 					if (lhsRaiseEvent.getPort() == rhsRaiseEvent.getPort() && 
 							event == rhsRaiseEvent.getEvent()) {
-						List<Expression> arguments = ExpressionModelDerivedFeatures.getAllArguments(event, lhsRaiseEvent);
-						List<Expression> arguments2 = ExpressionModelDerivedFeatures.getAllArguments(event, rhsRaiseEvent);
+						// Not throwing exceptions for invalid argument lists (reported by other checks)
+						List<Expression> arguments = ExpressionModelDerivedFeatures.getAllArgumentsWithNullFiltered(event, lhsRaiseEvent);
+						List<Expression> arguments2 = ExpressionModelDerivedFeatures.getAllArgumentsWithNullFiltered(event, rhsRaiseEvent);
 						if (!arguments.isEmpty() && !arguments2.isEmpty()) {
 							return new SimpleEntry<Port, Event>(
 									lhsRaiseEvent.getPort(), event);

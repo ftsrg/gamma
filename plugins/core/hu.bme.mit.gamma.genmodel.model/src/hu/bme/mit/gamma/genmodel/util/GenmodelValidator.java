@@ -26,6 +26,7 @@ import hu.bme.mit.gamma.expression.model.Declaration;
 import hu.bme.mit.gamma.expression.model.Expression;
 import hu.bme.mit.gamma.expression.model.ExpressionModelPackage;
 import hu.bme.mit.gamma.expression.model.ExpressionPackage;
+import hu.bme.mit.gamma.expression.model.FunctionAccessExpression;
 import hu.bme.mit.gamma.expression.model.ParameterDeclaration;
 import hu.bme.mit.gamma.expression.model.ReferenceExpression;
 import hu.bme.mit.gamma.expression.model.Type;
@@ -684,6 +685,10 @@ public class GenmodelValidator extends ExpressionModelValidator {
 	}
 	
 	public Collection<ValidationResultMessage> checkArgumentTypes(ArgumentedElement argumentedElement) {
+		if (argumentedElement instanceof FunctionAccessExpression) {
+			// Function calls are validated (once) by checkFunctionAccessExpression in every language
+			return new ArrayList<ValidationResultMessage>();
+		}
 		List<ParameterDeclaration> parameterDeclarations =
 				GenmodelDerivedFeatures.getParameterDeclarations(argumentedElement);
 		return checkArgumentTypes(argumentedElement, parameterDeclarations);
@@ -695,8 +700,8 @@ public class GenmodelValidator extends ExpressionModelValidator {
 		try {
 			ModelReference modelReference = analysisModelTransformation.getModel();
 			if (modelReference instanceof ComponentReference componentReference) {
-				Component type = componentReference.getComponent();
-				List<ParameterDeclaration> parameters = type.getParameterDeclarations();
+				// Inherited parameters precede the own ones
+				List<ParameterDeclaration> parameters = GenmodelDerivedFeatures.getParameterDeclarations(componentReference);
 				for (var i = 0; i < parameters.size(); i++) {
 					ParameterDeclaration parameter = parameters.get(i);
 					Expression argument = modelReference.getArguments().get(i);

@@ -345,7 +345,9 @@ public class ExpressionModelValidator {
 		
 		FunctionDeclaration functionDeclaration = (FunctionDeclaration) declaration;
 		List<ParameterDeclaration> parameters = functionDeclaration.getParameterDeclarations();
-		List<Expression> arguments = ExpressionModelDerivedFeatures.getAllArguments(functionDeclaration, functionAccessExpression);
+		// Must not throw exceptions for invalid argument lists: an exception would prevent
+		// the subsequent checks of this element from running, depending on the (unspecified) order of checks
+		List<Expression> arguments = ExpressionModelDerivedFeatures.getAllArgumentsWithNullFiltered(functionDeclaration, functionAccessExpression);
 		if (arguments.size() != parameters.size()) {
 			validationResultMessages.add(
 				new ValidationResultMessage(ValidationResult.ERROR,

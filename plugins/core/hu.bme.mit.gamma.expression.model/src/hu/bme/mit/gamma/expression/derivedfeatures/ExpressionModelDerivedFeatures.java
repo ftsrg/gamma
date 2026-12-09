@@ -111,6 +111,14 @@ public class ExpressionModelDerivedFeatures {
 		return root instanceof ExpressionPackage;
 	}
 	
+	/**
+	 * Returns whether the given (referenced) element is missing or is an unresolved proxy,
+	 * e.g., because the linker could not resolve a cross-reference.
+	 */
+	public static boolean isUnresolved(EObject element) {
+		return element == null || element.eIsProxy();
+	}
+	
 	//
 	
 	public static Expression getLeft(IntegerRangeLiteralExpression expression) {

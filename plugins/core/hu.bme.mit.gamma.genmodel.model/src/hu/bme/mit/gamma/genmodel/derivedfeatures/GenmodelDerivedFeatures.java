@@ -49,7 +49,8 @@ public class GenmodelDerivedFeatures extends ExpressionModelDerivedFeatures {
 	public static List<ParameterDeclaration> getParameterDeclarations(ArgumentedElement element) {
 		if (element instanceof ComponentReference componentReference) {
 			Component component = componentReference.getComponent();
-			return component.getParameterDeclarations();
+			// Inherited parameters precede the own ones
+			return StatechartModelDerivedFeatures.getAllParameterDeclarationsWithInherited(component);
 		}
 		if (element instanceof StatechartContractGeneration statechartContractGeneration) {
 			ScenarioDeclaration scenarioDeclaration = statechartContractGeneration.getScenario();
