@@ -922,7 +922,10 @@ public class StatechartModelValidator extends ActionModelValidator {
 		StateNode source = StatechartModelDerivedFeatures.getContainingOrSourceStateNode(reference);
 		Region parentRegion = StatechartModelDerivedFeatures.getParentRegion(source);
 		StatechartDefinition parentStatechart = StatechartModelDerivedFeatures.getContainingStatechart(parentRegion);
-		if (statechart != parentStatechart) {
+		// States of the supertypes are inherited, so they can be referenced, too
+		StatechartDefinition referencingStatechart = StatechartModelDerivedFeatures.getContainingStatechart(reference);
+		if (statechart != parentStatechart && !StatechartModelDerivedFeatures
+				.getSelfAndSupertypes(referencingStatechart).contains(statechart)) {
 			validationResultMessages.add(
 				new ValidationResultMessage(ValidationResult.ERROR, 
 					"The referenced state must be in the same state machine component", 
@@ -2232,7 +2235,7 @@ public class StatechartModelValidator extends ActionModelValidator {
 		}
 		Port port = reference.getPort();
 		Component type = StatechartModelDerivedFeatures.getDerivedType(instance);
-		Collection<Port> ports = StatechartModelDerivedFeatures.getAllPorts(type);
+		Collection<Port> ports = StatechartModelDerivedFeatures.getAllPortsWithInherited(type); // Inherited ports, too
 		if (!ports.contains(port)) {
 			validationResultMessages.add(
 				new ValidationResultMessage(ValidationResult.ERROR, 

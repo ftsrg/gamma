@@ -3922,7 +3922,131 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 				eventTrigger.getEventReference() instanceof ClockTickReference &&
 				transition.getGuard() == null;
 	}
-	
+
+	// The following methods return the own elements first, followed by the inherited ones (the nearest supertype first);
+	// without supertypes, they return the same elements as their non-inheritance-aware counterparts
+
+	public static boolean hasSupertype(Component component) {
+		return component != null && component.getSupertype() != null;
+	}
+
+	public static List<Port> getAllPortsWithInherited(Component component) {
+		List<Port> ports = new ArrayList<Port>(
+				getAllPorts(component));
+		for (Component supertype : getSupertypes(component)) {
+			ports.addAll(
+					getAllPorts(supertype));
+		}
+		return ports;
+	}
+
+	public static List<CompositePort> getAllCompositePortsWithInherited(Component component) {
+		List<CompositePort> compositePorts = new ArrayList<CompositePort>(
+				getAllCompositePorts(component));
+		for (Component supertype : getSupertypes(component)) {
+			compositePorts.addAll(
+					getAllCompositePorts(supertype));
+		}
+		return compositePorts;
+	}
+
+	public static List<AbstractPort> getAllAbstractPortsWithInherited(Component component) {
+		List<AbstractPort> abstractPorts = new ArrayList<AbstractPort>(
+				getAllPortsWithInherited(component));
+		abstractPorts.addAll(
+				getAllCompositePortsWithInherited(component));
+		return abstractPorts;
+	}
+
+	public static List<ComponentInstance> getInstancesWithInherited(Component component) {
+		List<ComponentInstance> instances = new ArrayList<ComponentInstance>(
+				getInstances(component));
+		for (Component supertype : getSupertypes(component)) {
+			instances.addAll(
+					getInstances(supertype));
+		}
+		return instances;
+	}
+
+	/**
+	 * Returns the contained instances (including inherited ones) recursively, in the style of {@link #getAllInstances(Component)}.
+	 */
+	public static List<ComponentInstance> getAllInstancesWithInherited(Component component) {
+		return getAllInstancesWithInherited(component, new HashSet<Component>());
+	}
+
+	private static List<ComponentInstance> getAllInstancesWithInherited(Component component,
+			Set<Component> visitedComponents) {
+		List<ComponentInstance> instances = new ArrayList<ComponentInstance>();
+		if (component == null || !visitedComponents.add(component)) {
+			return instances; // Circular dependencies are reported by validation rules
+		}
+		for (ComponentInstance instance : getInstancesWithInherited(component)) {
+			instances.add(instance);
+			try {
+				instances.addAll(
+						getAllInstancesWithInherited(getDerivedType(instance), visitedComponents));
+			} catch (IllegalArgumentException e) {
+				// Unresolved type
+			}
+		}
+		visitedComponents.remove(component); // The same type can be instantiated in multiple branches
+		return instances;
+	}
+
+	public static List<FunctionDeclaration> getFunctionDeclarationsWithInherited(Component component) {
+		List<FunctionDeclaration> functionDeclarations = new ArrayList<FunctionDeclaration>();
+		for (Component actualComponent : getSelfAndSupertypes(component)) {
+			functionDeclarations.addAll(
+					actualComponent.getFunctionDeclarations());
+		}
+		return functionDeclarations;
+	}
+
+	public static List<VariableDeclaration> getVariableDeclarationsWithInherited(StatechartDefinition statechart) {
+		List<VariableDeclaration> variableDeclarations = new ArrayList<VariableDeclaration>();
+		for (Component component : getSelfAndSupertypes(statechart)) {
+			if (component instanceof StatechartDefinition actualStatechart) {
+				variableDeclarations.addAll(
+						actualStatechart.getVariableDeclarations());
+			}
+		}
+		return variableDeclarations;
+	}
+
+	public static List<TimeoutDeclaration> getTimeoutDeclarationsWithInherited(StatechartDefinition statechart) {
+		List<TimeoutDeclaration> timeoutDeclarations = new ArrayList<TimeoutDeclaration>();
+		for (Component component : getSelfAndSupertypes(statechart)) {
+			if (component instanceof StatechartDefinition actualStatechart) {
+				timeoutDeclarations.addAll(
+						actualStatechart.getTimeoutDeclarations());
+			}
+		}
+		return timeoutDeclarations;
+	}
+
+	public static List<Region> getAllRegionsWithInherited(StatechartDefinition statechart) {
+		List<Region> regions = new ArrayList<Region>();
+		for (Component component : getSelfAndSupertypes(statechart)) {
+			if (component instanceof StatechartDefinition actualStatechart) {
+				regions.addAll(
+						getAllRegions(actualStatechart));
+			}
+		}
+		return regions;
+	}
+
+	public static List<StateNode> getAllStateNodesWithInherited(StatechartDefinition statechart) {
+		List<StateNode> stateNodes = new ArrayList<StateNode>();
+		for (Component component : getSelfAndSupertypes(statechart)) {
+			if (component instanceof StatechartDefinition actualStatechart) {
+				stateNodes.addAll(
+						getAllStateNodes(actualStatechart));
+			}
+		}
+		return stateNodes;
+	}
+
 	public static StatechartDefinition getContainingStatechart(EObject object) {
 		return ecoreUtil.getContainerOfType(object, StatechartDefinition.class);
 	}

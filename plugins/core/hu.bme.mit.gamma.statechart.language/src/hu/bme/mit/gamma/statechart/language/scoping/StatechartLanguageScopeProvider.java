@@ -14,12 +14,14 @@ import static com.google.common.base.Preconditions.checkState;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EReference;
+import org.eclipse.emf.ecore.EStructuralFeature;
 import org.eclipse.xtext.scoping.IScope;
 import org.eclipse.xtext.scoping.Scopes;
 import org.eclipse.xtext.scoping.impl.SimpleScope;
@@ -51,6 +53,7 @@ import hu.bme.mit.gamma.statechart.composite.CompositeComponent;
 import hu.bme.mit.gamma.statechart.composite.CompositeModelPackage;
 import hu.bme.mit.gamma.statechart.composite.ControlSpecification;
 import hu.bme.mit.gamma.statechart.composite.MessageQueue;
+import hu.bme.mit.gamma.statechart.composite.SchedulableCompositeComponent;
 import hu.bme.mit.gamma.statechart.composite.ScheduledAsynchronousCompositeComponent;
 import hu.bme.mit.gamma.statechart.composite.SynchronousComponent;
 import hu.bme.mit.gamma.statechart.composite.SynchronousComponentInstance;
@@ -102,6 +105,14 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 		// Statechart
 
 		try {
+			// Inheritance
+			if (reference == InterfaceModelPackage.Literals.COMPONENT__SUPERTYPE) {
+				Package parentPackage = StatechartModelDerivedFeatures.getContainingPackage(context);
+				// Only components of the same kind can be supertypes
+				List<Component> components = StatechartModelDerivedFeatures.getAllComponents(parentPackage).stream()
+						.filter(it -> it != context && it.eClass() == context.eClass()).toList();
+				return Scopes.scopeFor(components);
+			}
 			// Adaptive
 			if (context instanceof AdaptiveContractAnnotation &&
 					reference == ContractModelPackage.Literals.ADAPTIVE_CONTRACT_ANNOTATION__MONITORED_COMPONENT ||
@@ -130,7 +141,7 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 				Component type = StatechartModelDerivedFeatures.getDerivedType(instance);
 				if (type instanceof StatechartDefinition statechart) {
 					return Scopes.scopeFor(
-							statechart.getVariableDeclarations());
+							StatechartModelDerivedFeatures.getVariableDeclarationsWithInherited(statechart));
 				}
 			}
 			// Transitions
@@ -140,6 +151,14 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 					Region parentRegion = StatechartModelDerivedFeatures.getParentRegion(sourceState);
 					IScope parentScope = getParentScope(parentRegion.eContainer(), reference);
 					IScope scope = getScope(parentRegion, StatechartModelPackage.Literals.TRANSITION__SOURCE_STATE); // Reusing code
+					StatechartDefinition statechart = StatechartModelDerivedFeatures.getContainingStatechart(transition);
+					if (StatechartModelDerivedFeatures.hasSupertype(statechart)) {
+						// The state nodes of the statechart and its supertypes (with a lower priority)
+						IScope hierarchyScope = Scopes.scopeFor(
+								StatechartModelDerivedFeatures.getAllStateNodesWithInherited(statechart));
+						return embedScopes(
+								List.of(hierarchyScope, parentScope, scope));
+					}
 					return embedScopes(
 							List.of(parentScope, scope));
 				}
@@ -159,6 +178,18 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 			if (reference == StatechartModelPackage.Literals.TRANSITION__SOURCE_STATE) {
 				if (context instanceof Transition) {
 					StatechartDefinition statechart = StatechartModelDerivedFeatures.getContainingStatechart(context);
+					if (StatechartModelDerivedFeatures.hasSupertype(statechart)) {
+						// The state nodes of the supertypes have a lower priority (farthest supertype first)
+						List<Component> hierarchy = new ArrayList<Component>(
+								StatechartModelDerivedFeatures.getSelfAndSupertypes(statechart));
+						Collections.reverse(hierarchy);
+						List<IScope> scopes = new ArrayList<IScope>();
+						for (Component component : hierarchy) {
+							scopes.add(
+									getScope(component, reference));
+						}
+						return embedScopes(scopes);
+					}
 					return getScope(statechart, reference);
 				}
 				if (context instanceof CompositeElement composite) {
@@ -181,6 +212,25 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 					return Scopes.scopeFor(stateNodes, parentScope);
 				}
 			}
+			if (reference == StatechartModelPackage.Literals.TIMEOUT_ACTION__TIMEOUT_DECLARATION ||
+					reference == StatechartModelPackage.Literals.TIMEOUT_EVENT_REFERENCE__TIMEOUT ||
+					reference == StatechartModelPackage.Literals.TIMEOUT_REFERENCE_EXPRESSION__TIMEOUT) {
+				StatechartDefinition statechart = StatechartModelDerivedFeatures.getContainingStatechart(context);
+				if (StatechartModelDerivedFeatures.hasSupertype(statechart)) {
+					return Scopes.scopeFor(
+							StatechartModelDerivedFeatures.getTimeoutDeclarationsWithInherited(statechart));
+				}
+			}
+			// Ports of statecharts (default scoping cannot see inherited ones)
+			if (reference == InterfaceModelPackage.Literals.PORT_REFERENCE_EXPRESSION__PORT &&
+					!(context instanceof AbstractInstancePortReference)) {
+				Component component = StatechartModelDerivedFeatures.getContainingComponent(context);
+				if (component instanceof StatechartDefinition statechart &&
+						StatechartModelDerivedFeatures.hasSupertype(statechart)) {
+					return Scopes.scopeFor(
+							StatechartModelDerivedFeatures.getAllPortsWithInherited(statechart));
+				}
+			}
 			//
 			if (context instanceof RaiseEventAction raiseEventAction && 
 					reference == InterfaceModelPackage.Literals.EVENT_REFERENCE_EXPRESSION__EVENT) {
@@ -197,7 +247,8 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 			if (context instanceof EventParameterReferenceExpression &&
 					reference == InterfaceModelPackage.Literals.PORT_REFERENCE_EXPRESSION__PORT) {
 				Component component = StatechartModelDerivedFeatures.getContainingComponent(context);				
-				return Scopes.scopeFor(component.getPorts());
+				List<Port> allPorts = StatechartModelDerivedFeatures.getAllPortsWithInherited(component);
+				return Scopes.scopeFor(allPorts);
 			}
 			if ((context instanceof EventParameterReferenceExpression || context instanceof PortEventReference)  &&
 					reference == InterfaceModelPackage.Literals.EVENT_REFERENCE_EXPRESSION__EVENT) {
@@ -229,7 +280,7 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 			}
 			if (reference == StatechartModelPackage.Literals.STATE_REFERENCE_EXPRESSION__REGION) {
 				StatechartDefinition statechart = StatechartModelDerivedFeatures.getContainingStatechart(context);
-				Collection<Region> allRegions = StatechartModelDerivedFeatures.getAllRegions(statechart);
+				Collection<Region> allRegions = StatechartModelDerivedFeatures.getAllRegionsWithInherited(statechart);
 				return Scopes.scopeFor(allRegions);
 			}
 			if (context instanceof StateReferenceExpression stateReferenceExpression &&
@@ -270,8 +321,29 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 			if (reference == CompositeModelPackage.Literals.PORT_BINDING__COMPOSITE_SYSTEM_PORT) {
 				// Valid in the case of mission phase statecharts?
 				Component type = ecoreUtil.getSelfOrContainerOfType(context, Component.class);
-				List<Port> ports = StatechartModelDerivedFeatures.getAllPorts(type);
+				List<Port> ports = StatechartModelDerivedFeatures.getAllPortsWithInherited(type);
 				return Scopes.scopeFor(ports);
+			}
+			if (reference == CompositeModelPackage.Literals.COMPOSITE_PORT_BINDING__COMPOSITE_SYSTEM_PORT) {
+				Component type = ecoreUtil.getSelfOrContainerOfType(context, Component.class);
+				if (StatechartModelDerivedFeatures.hasSupertype(type)) {
+					return Scopes.scopeFor(
+							StatechartModelDerivedFeatures.getAllCompositePortsWithInherited(type));
+				}
+			}
+			if (reference == InterfaceModelPackage.Literals.COMPOSITE_PORT__PORTS) {
+				Component type = ecoreUtil.getSelfOrContainerOfType(context, Component.class);
+				if (StatechartModelDerivedFeatures.hasSupertype(type)) {
+					return Scopes.scopeFor(
+							StatechartModelDerivedFeatures.getAllAbstractPortsWithInherited(type));
+				}
+			}
+			if (reference == CompositeModelPackage.Literals.ABSTRACT_INSTANCE_PORT_REFERENCE__INSTANCE) {
+				Component type = ecoreUtil.getSelfOrContainerOfType(context, Component.class);
+				if (StatechartModelDerivedFeatures.hasSupertype(type)) {
+					return Scopes.scopeFor(
+							StatechartModelDerivedFeatures.getInstancesWithInherited(type));
+				}
 			}
 			if (context instanceof AbstractInstancePortReference portInstance && 
 					(reference == InterfaceModelPackage.Literals.PORT_REFERENCE_EXPRESSION__PORT || reference == CompositeModelPackage.Literals.INSTANCE_COMPOSITE_PORT_REFERENCE__COMPOSITE_PORT)) {
@@ -281,19 +353,19 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 					return super.getScope(context, reference); 
 				}
 				List<? extends AbstractPort> ports = (reference == InterfaceModelPackage.Literals.PORT_REFERENCE_EXPRESSION__PORT) ?
-						StatechartModelDerivedFeatures.getAllPorts(type) :
-						StatechartModelDerivedFeatures.getAllCompositePorts(type);
+						StatechartModelDerivedFeatures.getAllPortsWithInherited(type) :
+						StatechartModelDerivedFeatures.getAllCompositePortsWithInherited(type);
 				return Scopes.scopeFor(ports);
 			}
 			if (context instanceof CompositeComponent component &&
 					(reference == InterfaceModelPackage.Literals.PORT_REFERENCE_EXPRESSION__PORT || reference == CompositeModelPackage.Literals.INSTANCE_COMPOSITE_PORT_REFERENCE__COMPOSITE_PORT)) {
 				// If the branch above does not handle it
-				List<? extends ComponentInstance> components = StatechartModelDerivedFeatures.getDerivedComponents(component);
+				List<? extends ComponentInstance> components = StatechartModelDerivedFeatures.getInstancesWithInherited(component);
 				Collection<AbstractPort> ports = new HashSet<AbstractPort>();
 				components.stream().map(it -> StatechartModelDerivedFeatures.getDerivedType(it))
 								.map(type -> reference == InterfaceModelPackage.Literals.PORT_REFERENCE_EXPRESSION__PORT ?
-										StatechartModelDerivedFeatures.getAllPorts(type) :
-										StatechartModelDerivedFeatures.getAllCompositePorts(type))
+										StatechartModelDerivedFeatures.getAllPortsWithInherited(type) :
+										StatechartModelDerivedFeatures.getAllCompositePortsWithInherited(type))
 								.forEach(it -> ports.addAll(it));
 				return Scopes.scopeFor(ports); 
 			}
@@ -313,10 +385,22 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 			if (reference == CompositeModelPackage.Literals.COMPONENT_INSTANCE_REFERENCE_EXPRESSION__COMPONENT_INSTANCE) {
 				// Execution list
 				if (context instanceof CascadeCompositeComponent cascade) {
-					return Scopes.scopeFor(cascade.getComponents());
+					return Scopes.scopeFor(
+							StatechartModelDerivedFeatures.getInstancesWithInherited(cascade));
 				}
 				if (context instanceof ScheduledAsynchronousCompositeComponent scheduled) {
-					return Scopes.scopeFor(scheduled.getComponents());
+					return Scopes.scopeFor(
+							StatechartModelDerivedFeatures.getInstancesWithInherited(scheduled));
+				}
+				// Execution list elements of subtypes (default scoping cannot see the inherited instances)
+				EObject container = context.eContainer();
+				EStructuralFeature containingFeature = context.eContainingFeature();
+				if (container instanceof SchedulableCompositeComponent schedulable &&
+						(containingFeature == CompositeModelPackage.Literals.SCHEDULABLE_COMPOSITE_COMPONENT__EXECUTION_LIST ||
+							containingFeature == CompositeModelPackage.Literals.SCHEDULABLE_COMPOSITE_COMPONENT__INITIAL_EXECUTION_LIST) &&
+						StatechartModelDerivedFeatures.hasSupertype(schedulable)) {
+					return Scopes.scopeFor(
+							StatechartModelDerivedFeatures.getInstancesWithInherited(schedulable));
 				}
 			}
 			
@@ -326,9 +410,7 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 				AsynchronousAdapter wrapper = ecoreUtil.getContainerOfType(context, AsynchronousAdapter.class);
 				if (wrapper != null) {
 					// Derived feature "allPorts" does not work all the time
-					Set<Port> ports = new HashSet<Port>();
-					ports.addAll(wrapper.getPorts());
-					ports.addAll(wrapper.getWrappedComponent().getType().getPorts());
+					Collection<Port> ports = StatechartModelDerivedFeatures.getAllPorts(wrapper);
 					return Scopes.scopeFor(ports);
 				}
 			}
@@ -353,7 +435,7 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 				Collection<Event> allEvents = new ArrayList<Event>();
 				// Not only in events are returned as less-aware users tend to write out events on triggers
 				StatechartDefinition statechart = StatechartModelDerivedFeatures.getContainingStatechart(context);
-				List<Port> statechartPorts = statechart.getPorts();
+				List<Port> statechartPorts = StatechartModelDerivedFeatures.getAllPortsWithInherited(statechart);
 				
 				List<Port> ports = new ArrayList<Port>();
 				if (context instanceof PortEventReference portEventReference) {
@@ -410,6 +492,21 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 				ParametricElement element = ecoreUtil.getSelfOrContainerOfType(context, ParametricElement.class);
 				if (element != null) {
 					IScope parentScope = super.getScope(context, reference); // Parameters and constants
+					if (element instanceof Component component && StatechartModelDerivedFeatures.hasSupertype(component)) {
+						// Inherited parameters, variables and function implementations
+						Collection<Declaration> inheritedDeclarations = new ArrayList<Declaration>();
+						for (Component supertype : StatechartModelDerivedFeatures.getSupertypes(component)) {
+							inheritedDeclarations.addAll(
+									supertype.getParameterDeclarations());
+							inheritedDeclarations.addAll(
+									supertype.getFunctionDeclarations());
+							if (supertype instanceof StatechartDefinition superStatechart) {
+								inheritedDeclarations.addAll(
+										superStatechart.getVariableDeclarations());
+							}
+						}
+						parentScope = Scopes.scopeFor(inheritedDeclarations, parentScope);
+					}
 					if (element instanceof StatechartDefinition statechart) {
 						Collection<Declaration> declarations = new ArrayList<Declaration>();
 						declarations.addAll(
@@ -496,10 +593,11 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 			ComponentInstanceReferenceExpression parent = _parent;
 			List<ComponentInstance> instances = null;
 			if (parent == null) {
-				instances = StatechartModelDerivedFeatures.getAllInstances(component);
+				instances = StatechartModelDerivedFeatures.getAllInstancesWithInherited(component);
 			}
 			else {
-				instances = StatechartModelDerivedFeatures.getInstances(parent.getComponentInstance());
+				instances = StatechartModelDerivedFeatures.getInstancesWithInherited(
+						StatechartModelDerivedFeatures.getDerivedType(parent.getComponentInstance()));
 			}
 			
 			return Scopes.scopeFor(instances);
@@ -511,7 +609,7 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 				if (type instanceof StatechartDefinition statechart) {
 					boolean _equals_1 = Objects.equal(reference, StatechartModelPackage.Literals.STATE_REFERENCE_EXPRESSION__REGION);
 					if (_equals_1) {
-						return Scopes.scopeFor(StatechartModelDerivedFeatures.getAllRegions(statechart));
+						return Scopes.scopeFor(StatechartModelDerivedFeatures.getAllRegionsWithInherited(statechart));
 					}
 					boolean _equals_2 = Objects.equal(reference, StatechartModelPackage.Literals.STATE_REFERENCE_EXPRESSION__STATE);
 					if (_equals_2) {
@@ -525,10 +623,10 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 							Event event = eventParameterReference.getEvent();
 							return Scopes.scopeFor(event.getParameterDeclarations());
 						}
-						return Scopes.scopeFor(statechart.getVariableDeclarations());
+						return Scopes.scopeFor(StatechartModelDerivedFeatures.getVariableDeclarationsWithInherited(statechart));
 					}
 					if (Objects.equal(reference, InterfaceModelPackage.Literals.PORT_REFERENCE_EXPRESSION__PORT)) {
-						return Scopes.scopeFor(statechart.getPorts());
+						return Scopes.scopeFor(StatechartModelDerivedFeatures.getAllPortsWithInherited(statechart));
 					}
 					if (Objects.equal(reference, InterfaceModelPackage.Literals.EVENT_REFERENCE_EXPRESSION__EVENT)) {
 						if (context instanceof ComponentInstanceEventReferenceExpression eventReference) {
