@@ -145,8 +145,8 @@ public class TraceModelValidator extends StatechartModelValidator {
 		Component type = StatechartModelDerivedFeatures.getDerivedType(instance);
 		if (type instanceof StatechartDefinition) {
 			State state = configuration.getState();
-			List<State> states = ecoreUtil.getAllContentsOfType(type,
-					hu.bme.mit.gamma.statechart.statechart.State.class);
+			List<State> states = StatechartModelDerivedFeatures.getAllContentsOfTypeWithInherited(type,
+					hu.bme.mit.gamma.statechart.statechart.State.class); // States of supertypes, too
 			if (!states.contains(state)) {
 				validationResultMessages.add(
 					new ValidationResultMessage(ValidationResult.ERROR, 
@@ -164,7 +164,13 @@ public class TraceModelValidator extends StatechartModelValidator {
 		Component type = StatechartModelDerivedFeatures.getDerivedType(instance);
 		if (type instanceof StatechartDefinition statechartDefinition) {
 			Declaration variable = variableReference.getDeclaration();
-			List<VariableDeclaration> variables = StatechartModelDerivedFeatures.getAllProvidedVariableDeclarations(statechartDefinition);
+			List<VariableDeclaration> variables = new ArrayList<VariableDeclaration>();
+			for (Component component : StatechartModelDerivedFeatures.getSelfAndSupertypes(statechartDefinition)) {
+				if (component instanceof StatechartDefinition statechart) { // Variables of supertypes, too
+					variables.addAll(
+							StatechartModelDerivedFeatures.getAllProvidedVariableDeclarations(statechart));
+				}
+			}
 			if (!variables.contains(variable)) {
 				validationResultMessages.add(
 					new ValidationResultMessage(ValidationResult.ERROR, 

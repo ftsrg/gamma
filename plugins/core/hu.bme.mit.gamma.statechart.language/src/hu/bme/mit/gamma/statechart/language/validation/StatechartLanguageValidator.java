@@ -445,6 +445,21 @@ public class StatechartLanguageValidator extends AbstractStatechartLanguageValid
 	}
 	
 	@Check
+	public void checkInheritedDefaultArguments(Component component) {
+		handleValidationResultMessage(statechartModelValidator.checkInheritedDefaultArguments(component));
+	}
+
+	@Check
+	public void checkInheritedStateNodes(StatechartDefinition statechart) {
+		handleValidationResultMessage(statechartModelValidator.checkInheritedStateNodes(statechart));
+	}
+
+	@Check
+	public void checkInheritedComponentInstances(CompositeComponent composite) {
+		handleValidationResultMessage(statechartModelValidator.checkInheritedComponentInstances(composite));
+	}
+
+	@Check
 	public void checkPortBindingUniqueness(PortBinding portBinding) {
 		handleValidationResultMessage(statechartModelValidator.checkPortBindingUniqueness(portBinding));
 	}

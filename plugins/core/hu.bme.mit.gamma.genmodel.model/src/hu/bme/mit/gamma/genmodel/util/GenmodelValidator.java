@@ -1058,7 +1058,7 @@ public class GenmodelValidator extends ExpressionModelValidator {
 				ModelReference modelReference = model.getModel();
 				if (modelReference instanceof ComponentReference componentReference) {
 					Component component = componentReference.getComponent();
-					List<ComponentInstance> containedComponents = StatechartModelDerivedFeatures.getInstances(component);
+					List<ComponentInstance> containedComponents = StatechartModelDerivedFeatures.getInstancesWithInherited(component);
 					if (!containedComponents.contains(instance)) {
 						validationResultMessages.add(new ValidationResultMessage(ValidationResult.ERROR, 
 							"The first component instance must be the component of " + component.getName(),

@@ -844,8 +844,8 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 	}
 	
 	public static boolean areInterfacesEqual(Component lhs, Component rhs) {
-		List<Port> lhsPorts = lhs.getPorts();
-		List<Port> rhsPorts = rhs.getPorts();
+		List<Port> lhsPorts = getAllPortsWithInherited(lhs);
+		List<Port> rhsPorts = getAllPortsWithInherited(rhs);
 		if (lhsPorts.size() != rhsPorts.size()) {
 			return false;
 		}
@@ -1526,7 +1526,9 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 	public static List<FunctionDeclaration> getFunctionImplementations(Component component) {
 		List<FunctionDeclaration> functionImplementations = new ArrayList<FunctionDeclaration>();
 		
-		List<FunctionDeclaration> interfaceFunctionDeclarations = getAllInterfaceFunctionDeclarations(component);
+		// Own function declarations can implement functions of inherited ports, too
+		List<FunctionDeclaration> interfaceFunctionDeclarations = getAllFunctionDeclarations(
+				getAllPortsWithInherited(component));
 		List<FunctionDeclaration> functionDefinitions = component.getFunctionDeclarations();
 		for (FunctionDeclaration interfaceFunctionDeclaration : interfaceFunctionDeclarations) {
 			FunctionDeclaration functionDefinition = getMatchingFunctionDeclaration(interfaceFunctionDeclaration, functionDefinitions);
@@ -1752,8 +1754,8 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 				wrapper.getPorts());
 		SynchronousComponentInstance wrappedComponent = wrapper.getWrappedComponent();
 		SynchronousComponent wrappedType = wrappedComponent.getType();
-		allPorts.addAll(
-				wrappedType.getPorts());
+		allPorts.addAll( // The wrapped component can be a subtype
+				getAllPortsWithInherited(wrappedType));
 		return allPorts;
 	}
 	
@@ -1769,8 +1771,8 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 				wrapper.getCompositePorts());
 		SynchronousComponentInstance wrappedComponent = wrapper.getWrappedComponent();
 		SynchronousComponent wrappedType = wrappedComponent.getType();
-		allPorts.addAll(
-				wrappedType.getCompositePorts());
+		allPorts.addAll( // The wrapped component can be a subtype
+				getAllCompositePortsWithInherited(wrappedType));
 		return allPorts;
 	}
 	
@@ -2980,6 +2982,33 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 		return unusedPorts;
 	}
 	
+	/**
+	 * Returns the unused ports (including the inherited ones) of the given (possibly inherited) instance in the given
+	 * composite component, considering the port bindings and channels of the composite and its supertypes.
+	 */
+	public static Set<Port> getUnusedPortsWithInherited(ComponentInstance instance, Component composite) {
+		Component type = getDerivedType(instance);
+
+		Collection<Port> usedPorts = new ArrayList<Port>(
+			getAllContentsOfTypeWithInherited(composite, InstancePortReference.class).stream()
+				.filter(it -> it.getInstance() == instance)
+				.map(it -> it.getPort()).toList());
+		getAllContentsOfTypeWithInherited(composite, InstanceCompositePortReference.class).stream()
+				.filter(it -> it.getInstance() == instance)
+				.forEach(it -> usedPorts.addAll(
+						getAllPorts(it.getCompositePort())));
+
+		Set<Port> unusedPorts = new HashSet<Port>(
+				getAllPortsWithInherited(type));
+		unusedPorts.removeAll(usedPorts);
+		Set<Port> raisedPorts = getAllContentsOfTypeWithInherited(type, RaiseEventAction.class).stream()
+				.map(it -> it.getPort()).collect(Collectors.toSet()); // Inherited ports can be raised in subtypes
+		unusedPorts.removeIf(it -> isInternal(it) && // Internal ports are always used...
+				(raisedPorts.contains(it) || !isMappableToInputPort(it))); // Except if no internal event is raised
+
+		return unusedPorts;
+	}
+
 	public static Set<Port> getUnusedInternalPorts(ComponentInstance instance) {
 		Component type = StatechartModelDerivedFeatures.getDerivedType(instance);
 		return getUnusedInternalPorts(type);
@@ -3172,7 +3201,7 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 		// If this is the case, back-annotation will not work if we consider this simplifiable
 		SynchronousComponentInstance wrappedComponent = adapter.getWrappedComponent();
 		SynchronousComponent type = wrappedComponent.getType();
-		List<Port> ports = type.getPorts();
+		List<Port> ports = getAllPortsWithInherited(type);
 		if (ports.isEmpty()) {
 			return false;
 		}
@@ -3303,6 +3332,55 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 				.toList();
 	}
 	
+	// Transitions in the context of a statechart: subtypes can add transitions to inherited state nodes, so the
+	// transitions of a node depend on the statechart (and its supertypes) in whose context the node is considered.
+	// The own transitions of the statechart come first, followed by the inherited ones (the nearest supertype first),
+	// in accordance with the order of flattened (unfolded) statecharts.
+
+	public static List<Transition> getTransitionsWithInherited(StatechartDefinition statechart) {
+		List<Transition> transitions = new ArrayList<Transition>();
+		for (Component component : getSelfAndSupertypes(statechart)) {
+			if (component instanceof StatechartDefinition actualStatechart) {
+				transitions.addAll(
+						actualStatechart.getTransitions());
+			}
+		}
+		return transitions;
+	}
+
+	private static StatechartDefinition getTransitionContext(StateNode node, StatechartDefinition context) {
+		return (context != null) ? context : getContainingStatechart(node);
+	}
+
+	public static List<Transition> getOutgoingTransitions(StateNode node, StatechartDefinition context) {
+		return getTransitionsWithInherited(getTransitionContext(node, context)).stream()
+				.filter(it -> it.getSourceState() == node).toList();
+	}
+
+	public static List<AbstractTransition> getOutgoingAndInternalTransitions(StateNode node, StatechartDefinition context) {
+		List<AbstractTransition> reactions = new ArrayList<AbstractTransition>(
+				getOutgoingTransitions(node, context));
+		if (node instanceof State state) {
+			reactions.addAll(
+					state.getInternalTransitions());
+		}
+		return reactions;
+	}
+
+	public static List<Transition> getIncomingTransitions(StateNode node, StatechartDefinition context) {
+		return getTransitionsWithInherited(getTransitionContext(node, context)).stream()
+				.filter(it -> it.getTargetState() == node).toList();
+	}
+
+	public static Collection<Transition> getOutgoingTransitionsOfAncestors(StateNode node, StatechartDefinition context) {
+		Set<Transition> outgoingTransitionsOfAncestors = new LinkedHashSet<Transition>();
+		for (State ancestor : getAncestors(node)) {
+			outgoingTransitionsOfAncestors.addAll(
+					getOutgoingTransitions(ancestor, context));
+		}
+		return outgoingTransitionsOfAncestors;
+	}
+
 	public static List<Transition> getAllIncomingTransitions(StateNode node) {
 		List<StateNode> allStateNodes = ecoreUtil
 				.getSelfAndAllContentsOfType(node, StateNode.class);
@@ -5096,7 +5174,9 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 	}
 	
 	public static boolean contains(ComponentInstance potentialContainer, ComponentInstance instance) {
-		List<ComponentInstance> instances = getInstances(potentialContainer);
+		// The type of the potential container can inherit instances
+		List<ComponentInstance> instances = getInstancesWithInherited(
+				getDerivedType(potentialContainer));
 		return instances.contains(instance);
 	}
 	

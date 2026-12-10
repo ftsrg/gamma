@@ -77,7 +77,7 @@ public class PropertyModelValidator extends StatechartModelValidator {
 				PropertyPackage propertyPackage = ecoreUtil.getContainerOfType(reference, PropertyPackage.class);
 				if (propertyPackage != null) {
 					Component component = propertyPackage.getComponent();
-					List<ComponentInstance> containedComponents = StatechartModelDerivedFeatures.getInstances(component);
+					List<ComponentInstance> containedComponents = StatechartModelDerivedFeatures.getInstancesWithInherited(component);
 					if (!containedComponents.contains(firstInstance)) {
 						validationResultMessages.add(
 							new ValidationResultMessage(ValidationResult.ERROR,

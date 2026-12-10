@@ -21,6 +21,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -345,8 +346,8 @@ public class StatechartModelValidator extends ActionModelValidator {
 				checkInheritedNameClashes(component, supertypes, "region",
 					it -> ecoreUtil.getAllContentsOfType(it, Region.class)));
 			validationResultMessages.addAll(
-				checkInheritedNameClashes(component, supertypes, "state",
-					it -> ecoreUtil.getAllContentsOfType(it, State.class)));
+				checkInheritedNameClashes(component, supertypes, "state node", // Including pseudo states
+					it -> ecoreUtil.getAllContentsOfType(it, StateNode.class)));
 			validationResultMessages.addAll(
 				checkInheritedNameClashes(component, supertypes, "transition",
 					it -> ecoreUtil.getAllContentsOfType(it, TransitionIdAnnotation.class)));
@@ -566,6 +567,144 @@ public class StatechartModelValidator extends ActionModelValidator {
 	}
 
 
+	/**
+	 * Checks the inherited state nodes and timeouts in the context of the given statechart, as its transitions and
+	 * actions can add incoming and outgoing transitions to inherited nodes and set inherited timeouts. Only the messages
+	 * caused by the given statechart are reported, i.e., those that are not reported in the context of its supertype.
+	 * Messages related to own transitions and actions are reported on them, others are reported on the statechart.
+	 */
+	public Collection<ValidationResultMessage> checkInheritedStateNodes(StatechartDefinition statechart) {
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+		if (!(statechart.getSupertype() instanceof StatechartDefinition supertype) ||
+				StatechartModelDerivedFeatures.getSupertypes(statechart).contains(statechart)) {
+			return validationResultMessages; // Erroneous supertypes are reported by other rules
+		}
+		Set<StateNode> ownNodes = new HashSet<StateNode>(
+				StatechartModelDerivedFeatures.getAllStateNodes(statechart));
+		for (StateNode node : StatechartModelDerivedFeatures.getAllStateNodesWithInherited(statechart)) {
+			if (ownNodes.contains(node)) {
+				continue;
+			}
+			Collection<ValidationResultMessage> supertypeMessages = checkStateNode(node, supertype);
+			for (ValidationResultMessage message : checkStateNode(node, statechart)) {
+				if (supertypeMessages.stream().noneMatch(it -> isSame(it, message))) {
+					validationResultMessages.add(
+						relocateInheritedElementMessage(message, statechart, "node " + node.getName()));
+				}
+			}
+		}
+		for (TimeoutDeclaration timeout : StatechartModelDerivedFeatures.getTimeoutDeclarationsWithInherited(statechart)) {
+			if (statechart.getTimeoutDeclarations().contains(timeout)) {
+				continue;
+			}
+			Collection<ValidationResultMessage> supertypeMessages = checkTimeoutDeclaration(timeout, supertype);
+			for (ValidationResultMessage message : checkTimeoutDeclaration(timeout, statechart)) {
+				if (supertypeMessages.stream().noneMatch(it -> isSame(it, message))) {
+					validationResultMessages.add(
+						relocateInheritedElementMessage(message, statechart, "timeout " + timeout.getName()));
+				}
+			}
+		}
+		return distinct(validationResultMessages);
+	}
+	
+	private Collection<ValidationResultMessage> checkStateNode(StateNode node, StatechartDefinition context) {
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+		validationResultMessages.addAll(
+				checkNodeReachability(node, context));
+		if (node instanceof EntryState entry) {
+			validationResultMessages.addAll(
+					checkEntryNodes(entry, context));
+		}
+		if (node instanceof PseudoState pseudoState) {
+			validationResultMessages.addAll(
+					checkPseudoNodeAcyclicity(pseudoState, context));
+		}
+		if (node instanceof ChoiceState choice) {
+			validationResultMessages.addAll(
+					checkChoiceNodes(choice, context));
+		}
+		else if (node instanceof ForkState fork) {
+			validationResultMessages.addAll(
+					checkForkNodes(fork, context));
+		}
+		else if (node instanceof MergeState merge) {
+			validationResultMessages.addAll(
+					checkMergeNodes(merge, context));
+		}
+		else if (node instanceof JoinState join) {
+			validationResultMessages.addAll(
+					checkJoinNodes(join, context));
+		}
+		return validationResultMessages;
+	}
+	
+	/**
+	 * Messages related to elements of the statechart (e.g., own transitions) are kept, others (related to
+	 * the inherited element or elements of supertypes) are reported on the statechart.
+	 */
+	private ValidationResultMessage relocateInheritedElementMessage(ValidationResultMessage message,
+			StatechartDefinition statechart, String inheritedElement) {
+		EObject source = message.getReferenceInfo().getSource();
+		if (source != null && ecoreUtil.getSelfOrContainerOfType(source, Component.class) == statechart) {
+			return message;
+		}
+		return new ValidationResultMessage(message.getResult(),
+				"Inherited " + inheritedElement + ": " + message.getResultText(),
+					new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME));
+	}
+	
+	private boolean isSame(ValidationResultMessage lhs, ValidationResultMessage rhs) {
+		ReferenceInfo lhsInfo = lhs.getReferenceInfo();
+		ReferenceInfo rhsInfo = rhs.getReferenceInfo();
+		return lhs.getResult() == rhs.getResult() && Objects.equals(lhs.getResultText(), rhs.getResultText()) &&
+				lhsInfo.getReference() == rhsInfo.getReference() && lhsInfo.getSource() == rhsInfo.getSource() &&
+					Objects.equals(lhsInfo.getIndex(), rhsInfo.getIndex());
+	}
+	
+	private Collection<ValidationResultMessage> distinct(Collection<ValidationResultMessage> messages) {
+		List<ValidationResultMessage> distinctMessages = new ArrayList<ValidationResultMessage>();
+		for (ValidationResultMessage message : messages) {
+			if (distinctMessages.stream().noneMatch(it -> isSame(it, message))) {
+				distinctMessages.add(message);
+			}
+		}
+		return distinctMessages;
+	}
+
+
+	/**
+	 * Inherited parameters precede the own ones, so an own parameter without a default argument cannot follow an
+	 * inherited parameter with a default argument (the own parameters are checked by checkDefaultArguments).
+	 */
+	public Collection<ValidationResultMessage> checkInheritedDefaultArguments(Component component) {
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+		List<Component> supertypes = StatechartModelDerivedFeatures.getSupertypes(component);
+		if (supertypes.isEmpty() || supertypes.contains(component)) {
+			return validationResultMessages;
+		}
+		boolean hasInheritedDefault = supertypes.stream().flatMap(it -> it.getParameterDeclarations().stream())
+				.anyMatch(it -> it.getExpression() != null);
+		if (!hasInheritedDefault) {
+			return validationResultMessages;
+		}
+		List<ParameterDeclaration> parameterDeclarations = component.getParameterDeclarations();
+		for (int i = 0; i < parameterDeclarations.size(); i++) {
+			ParameterDeclaration parameterDeclaration = parameterDeclarations.get(i);
+			if (parameterDeclaration.getExpression() == null) {
+				validationResultMessages.add(
+					new ValidationResultMessage(ValidationResult.ERROR,
+						"A parameter declaration with default argument cannot be followed by one without a default argument; " +
+							"inherited parameters precede the own ones",
+								new ReferenceInfo(ExpressionModelPackage.Literals.PARAMETRIC_ELEMENT__PARAMETER_DECLARATIONS, i)));
+			}
+			else {
+				break; // The rest is checked by checkDefaultArguments
+			}
+		}
+		return validationResultMessages;
+	}
+	
 	public Collection<ValidationResultMessage> checkComponentInstanceType(ComponentInstance instance) {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
 
@@ -1090,17 +1229,25 @@ public class StatechartModelValidator extends ActionModelValidator {
 	}
 	
 	public Collection<ValidationResultMessage> checkUnusedTimeoutDeclarations(TimeoutDeclaration declaration) {
+		return checkTimeoutDeclaration(declaration, StatechartModelDerivedFeatures.getContainingStatechart(declaration));
+	}
+	
+	/**
+	 * Checks the settings of the given timeout in the given statechart and its supertypes; subtypes can also set
+	 * inherited timeouts, see checkInheritedStateNodes.
+	 */
+	protected Collection<ValidationResultMessage> checkTimeoutDeclaration(TimeoutDeclaration declaration,
+			StatechartDefinition context) {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
-		Component component = StatechartModelDerivedFeatures.getContainingComponent(declaration);
-		if (component != null && component.isAbstract()) {
-			// Timeouts of abstract components can be used by their subtypes
+		if (context == null) {
 			return validationResultMessages;
 		}
-		Collection<SetTimeoutAction> timeoutSettings = ecoreUtil.getAllContentsOfType(
-				ecoreUtil.getRoot(declaration), SetTimeoutAction.class).stream()
+		Collection<SetTimeoutAction> timeoutSettings = StatechartModelDerivedFeatures.getAllContentsOfTypeWithInherited(
+				context, SetTimeoutAction.class).stream()
 					.filter(it -> it.getTimeoutDeclaration() == declaration)
-					.collect(Collectors.toSet());
-		if (timeoutSettings.isEmpty()) {
+					.collect(Collectors.toCollection(LinkedHashSet::new));
+		if (timeoutSettings.isEmpty() && !context.isAbstract()) {
+			// Timeouts of abstract components can be set by their subtypes
 			validationResultMessages.add(
 				new ValidationResultMessage(ValidationResult.WARNING, 
 					"This declaration is not used", 
@@ -1200,9 +1347,11 @@ public class StatechartModelValidator extends ActionModelValidator {
 			TransitionPriority priority = statechart.getTransitionPriority();
 			if (priority == TransitionPriority.ORDER_BASED) {
 				StateNode source = StatechartModelDerivedFeatures.getSourceNode(transition);
-				List<AbstractTransition> outgoingTransitions = StatechartModelDerivedFeatures.getOutgoingAndInternalTransitions(source);
+				// In the context of the statechart of the transition (it can go out of an inherited node)
+				List<AbstractTransition> outgoingTransitions = StatechartModelDerivedFeatures
+						.getOutgoingAndInternalTransitions(source, statechart);
 				int size = outgoingTransitions.size();
-				AbstractTransition lastOutgoingTransition = outgoingTransitions.get(size - 1);
+				AbstractTransition lastOutgoingTransition = (size > 0) ? outgoingTransitions.get(size - 1) : transition;
 				if (lastOutgoingTransition != transition) {
 					validationResultMessages.add(
 						new ValidationResultMessage(ValidationResult.WARNING,
@@ -1374,14 +1523,25 @@ public class StatechartModelValidator extends ActionModelValidator {
 		return validationResultMessages;
 	}
 	
+	// State node rules: subtypes can add incoming transitions to inherited states, merge, join and entry nodes, and
+	// outgoing transitions to inherited states, choice and fork nodes. Therefore, these rules are evaluated in the context
+	// of a statechart (the transitions of the statechart and its supertypes are considered); the rules checking
+	// requirements that subtypes can still satisfy (completeness) are not evaluated in the context of abstract statecharts.
+	// The inherited nodes are also checked in the context of the subtypes, see checkInheritedStateNodes.
+	
 	public Collection<ValidationResultMessage> checkNodeReachability(StateNode node) {
+		return checkNodeReachability(node, StatechartModelDerivedFeatures.getContainingStatechart(node));
+	}
+	
+	protected Collection<ValidationResultMessage> checkNodeReachability(StateNode node, StatechartDefinition context) {
 		// These nodes do not need incoming transitions
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
-		if (node instanceof EntryState) {
+		if (node instanceof EntryState || context == null || context.isAbstract()) {
+			// Subtypes of abstract statecharts can add incoming transitions
 			return validationResultMessages;
 		}
-		if (!hasIncomingTransition(node) || (!StatechartModelDerivedFeatures.getIncomingTransitions(node).isEmpty()
-				&& allTransitionsAreLoop(node))) {
+		if (!hasIncomingTransition(node, context) || (!StatechartModelDerivedFeatures.getIncomingTransitions(node, context).isEmpty()
+				&& allTransitionsAreLoop(node, context))) {
 			validationResultMessages.add(
 				new ValidationResultMessage(ValidationResult.ERROR, 
 					"This node is unreachable", 
@@ -1391,7 +1551,11 @@ public class StatechartModelValidator extends ActionModelValidator {
 	}
 	
 	public boolean hasIncomingTransition(StateNode node) {
-		boolean hasIncomingTransition = !StatechartModelDerivedFeatures.getIncomingTransitions(node).isEmpty();
+		return hasIncomingTransition(node, null);
+	}
+	
+	protected boolean hasIncomingTransition(StateNode node, StatechartDefinition context) {
+		boolean hasIncomingTransition = !StatechartModelDerivedFeatures.getIncomingTransitions(node, context).isEmpty();
 		if (hasIncomingTransition) {
 			return true;
 		}
@@ -1401,7 +1565,7 @@ public class StatechartModelValidator extends ActionModelValidator {
 			stateNode.getRegions().stream()
 					.map(it -> it.getStateNodes()).forEach(it -> childNodes.addAll(it));
 			for (StateNode childNode : childNodes) {
-				if (hasIncomingTransition(childNode)) {
+				if (hasIncomingTransition(childNode, context)) {
 					return true;
 				}
 			}
@@ -1410,9 +1574,13 @@ public class StatechartModelValidator extends ActionModelValidator {
 	}
 	
 	public boolean allTransitionsAreLoop(StateNode node) {
+		return allTransitionsAreLoop(node, null);
+	}
+	
+	protected boolean allTransitionsAreLoop(StateNode node, StatechartDefinition context) {
 		Collection<Transition> incomingTransitions = new ArrayList<Transition>(
-				StatechartModelDerivedFeatures.getIncomingTransitions(node));
-		Collection<Transition> outgoingTransitions = StatechartModelDerivedFeatures.getOutgoingTransitions(node);
+				StatechartModelDerivedFeatures.getIncomingTransitions(node, context));
+		Collection<Transition> outgoingTransitions = StatechartModelDerivedFeatures.getOutgoingTransitions(node, context);
 		if (incomingTransitions.size() != outgoingTransitions.size()) {
 			return false;
 		}
@@ -1430,24 +1598,32 @@ public class StatechartModelValidator extends ActionModelValidator {
 	}
 	
 	public Collection<ValidationResultMessage> checkEntryNodes(EntryState entry) {
+		return checkEntryNodes(entry, StatechartModelDerivedFeatures.getContainingStatechart(entry));
+	}
+	
+	protected Collection<ValidationResultMessage> checkEntryNodes(EntryState entry, StatechartDefinition context) {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
 		Region parentRegion = StatechartModelDerivedFeatures.getParentRegion(entry);
-		List<Transition> incomingTransitions = StatechartModelDerivedFeatures.getIncomingTransitions(entry);
-		List<Transition> outgoingTransitions = StatechartModelDerivedFeatures.getOutgoingTransitions(entry);
-		if (incomingTransitions.stream().map(it -> it.getSourceState()).anyMatch(it -> !(it instanceof EntryState) &&
-				StatechartModelDerivedFeatures.getParentRegion(it) == parentRegion)) {
-			validationResultMessages.add(
-				new ValidationResultMessage(ValidationResult.ERROR, 
-					"Entry nodes must not have incoming transitions from non-entry nodes in the same region", 
-						new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
+		List<Transition> incomingTransitions = StatechartModelDerivedFeatures.getIncomingTransitions(entry, context);
+		List<Transition> outgoingTransitions = StatechartModelDerivedFeatures.getOutgoingTransitions(entry, context);
+		for (Transition incomingTransition : incomingTransitions) {
+			StateNode source = incomingTransition.getSourceState();
+			if (!(source instanceof EntryState) && StatechartModelDerivedFeatures.getParentRegion(source) == parentRegion) {
+				validationResultMessages.add(
+					new ValidationResultMessage(ValidationResult.ERROR, 
+						"Entry nodes must not have incoming transitions from non-entry nodes in the same region", 
+							getNodeOrInheritedTransitionReferenceInfo(entry, incomingTransition,
+								StatechartModelPackage.Literals.TRANSITION__TARGET_STATE)));
+			}
+			if (source instanceof EntryState && StatechartModelDerivedFeatures.getParentRegion(source) != parentRegion) {
+				validationResultMessages.add(
+					new ValidationResultMessage(ValidationResult.ERROR, 
+						"Entry nodes must not have incoming transitions from entry nodes in other regions", 
+							getNodeOrInheritedTransitionReferenceInfo(entry, incomingTransition,
+								StatechartModelPackage.Literals.TRANSITION__TARGET_STATE)));
+			}
 		}
-		if (incomingTransitions.stream().map(it -> it.getSourceState()).anyMatch(it -> it instanceof EntryState &&
-				StatechartModelDerivedFeatures.getParentRegion(it) != parentRegion)) {
-			validationResultMessages.add(
-				new ValidationResultMessage(ValidationResult.ERROR, 
-					"Entry nodes must not have incoming transitions from entry nodes in other regions", 
-						new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));		
-		}
+		validationResultMessages = distinct(validationResultMessages); // A single message on the node
 		if (outgoingTransitions.size() != 1) {
 			validationResultMessages.add(
 				new ValidationResultMessage(ValidationResult.ERROR, 
@@ -1467,6 +1643,19 @@ public class StatechartModelValidator extends ActionModelValidator {
 			}
 		}
 		return validationResultMessages;
+	}
+	
+	/**
+	 * Messages about the transitions of a node are reported on the node, unless the transition is contained by
+	 * another statechart (subtype), in which case it is reported on the transition.
+	 */
+	private ReferenceInfo getNodeOrInheritedTransitionReferenceInfo(StateNode node, Transition transition,
+			EStructuralFeature transitionFeature) {
+		if (StatechartModelDerivedFeatures.getContainingStatechart(transition) !=
+				StatechartModelDerivedFeatures.getContainingStatechart(node)) {
+			return new ReferenceInfo(transitionFeature, transition);
+		}
+		return new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME);
 	}
 	
 	public Collection<ValidationResultMessage> checkEntryNodeTransitions(Transition transition) {
@@ -1490,13 +1679,18 @@ public class StatechartModelValidator extends ActionModelValidator {
 	}
 	
 	public Collection<ValidationResultMessage> checkPseudoNodeAcyclicity(PseudoState node) {
-		return checkPseudoNodeAcyclicity(node, new HashSet<PseudoState>());
+		return checkPseudoNodeAcyclicity(node, StatechartModelDerivedFeatures.getContainingStatechart(node));
 	}
 	
-	private Collection<ValidationResultMessage> checkPseudoNodeAcyclicity(PseudoState node, Set<PseudoState> visitedNodes) {
+	protected Collection<ValidationResultMessage> checkPseudoNodeAcyclicity(PseudoState node, StatechartDefinition context) {
+		return checkPseudoNodeAcyclicity(node, new HashSet<PseudoState>(), context);
+	}
+	
+	private Collection<ValidationResultMessage> checkPseudoNodeAcyclicity(PseudoState node, Set<PseudoState> visitedNodes,
+			StatechartDefinition context) {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
 		visitedNodes.add(node);
-		for (Transition outgoingTransition : StatechartModelDerivedFeatures.getOutgoingTransitions(node)) {
+		for (Transition outgoingTransition : StatechartModelDerivedFeatures.getOutgoingTransitions(node, context)) {
 			StateNode target = outgoingTransition.getTargetState();
 			if (target instanceof PseudoState pseudoState) {
 				if (visitedNodes.contains(pseudoState)) {
@@ -1508,7 +1702,7 @@ public class StatechartModelValidator extends ActionModelValidator {
 				}
 				visitedNodes.add(pseudoState);
 				validationResultMessages.addAll(
-						checkPseudoNodeAcyclicity(pseudoState, visitedNodes));
+						checkPseudoNodeAcyclicity(pseudoState, visitedNodes, context));
 			}
 			// Node is removed as only directed cycles are erroneous, indirected ones are permitted
 			visitedNodes.remove(target);
@@ -1519,8 +1713,12 @@ public class StatechartModelValidator extends ActionModelValidator {
 	}
 	
 	public Collection<ValidationResultMessage> checkChoiceNodes(ChoiceState choice) {
+		return checkChoiceNodes(choice, StatechartModelDerivedFeatures.getContainingStatechart(choice));
+	}
+	
+	protected Collection<ValidationResultMessage> checkChoiceNodes(ChoiceState choice, StatechartDefinition context) {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
-		Collection<Transition> incomingTransitions = StatechartModelDerivedFeatures.getIncomingTransitions(choice);
+		Collection<Transition> incomingTransitions = StatechartModelDerivedFeatures.getIncomingTransitions(choice, context);
 		int incomingTransitionSize = incomingTransitions.size();
 		if (incomingTransitionSize != 1) {
 			validationResultMessages.add(
@@ -1528,26 +1726,32 @@ public class StatechartModelValidator extends ActionModelValidator {
 					"Choice nodes must have a single incoming transition", 
 						new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
 		}
-		Collection<Transition> outgoingTransitions = StatechartModelDerivedFeatures.getOutgoingTransitions(choice);
-		int outgoingTransitionSize = outgoingTransitions.size();
-		if (outgoingTransitionSize == 1) {
-			validationResultMessages.add(
-				new ValidationResultMessage(ValidationResult.WARNING, 
-					"Choice nodes should have at least two outgoing transitions", 
-						new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
-		}
-		else if (outgoingTransitionSize < 1) {
-			validationResultMessages.add(
-				new ValidationResultMessage(ValidationResult.ERROR, 
-					"A choice node must have at least one outgoing transition", 
-						new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
+		if (isCompletenessChecked(context)) { // Subtypes can add outgoing transitions
+			Collection<Transition> outgoingTransitions = StatechartModelDerivedFeatures.getOutgoingTransitions(choice, context);
+			int outgoingTransitionSize = outgoingTransitions.size();
+			if (outgoingTransitionSize == 1) {
+				validationResultMessages.add(
+					new ValidationResultMessage(ValidationResult.WARNING, 
+						"Choice nodes should have at least two outgoing transitions", 
+							new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
+			}
+			else if (outgoingTransitionSize < 1) {
+				validationResultMessages.add(
+					new ValidationResultMessage(ValidationResult.ERROR, 
+						"A choice node must have at least one outgoing transition", 
+							new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
+			}
 		}
 		return validationResultMessages;
 	}
 	
 	public Collection<ValidationResultMessage> checkForkNodes(ForkState fork) {
+		return checkForkNodes(fork, StatechartModelDerivedFeatures.getContainingStatechart(fork));
+	}
+	
+	protected Collection<ValidationResultMessage> checkForkNodes(ForkState fork, StatechartDefinition context) {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
-		Collection<Transition> incomingTransitions = StatechartModelDerivedFeatures.getIncomingTransitions(fork);
+		Collection<Transition> incomingTransitions = StatechartModelDerivedFeatures.getIncomingTransitions(fork, context);
 		int incomingTransitionSize = incomingTransitions.size();
 		if (incomingTransitionSize != 1) {
 			validationResultMessages.add(
@@ -1555,19 +1759,21 @@ public class StatechartModelValidator extends ActionModelValidator {
 					"Fork nodes must have a single incoming transition", 
 						new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
 		}
-		Collection<Transition> outgoingTransitions = StatechartModelDerivedFeatures.getOutgoingTransitions(fork);
-		int outgoingTransitionSize = outgoingTransitions.size();
-		if (outgoingTransitionSize == 1) {
-			validationResultMessages.add(
-				new ValidationResultMessage(ValidationResult.WARNING, 
-					"Fork nodes must have a single incoming transition", 
-						new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
-		}
-		else if (outgoingTransitionSize < 1) {
-			validationResultMessages.add(
-				new ValidationResultMessage(ValidationResult.ERROR, 
-					"A fork node must have at least one outgoing transition", 
-						new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
+		Collection<Transition> outgoingTransitions = StatechartModelDerivedFeatures.getOutgoingTransitions(fork, context);
+		if (isCompletenessChecked(context)) { // Subtypes can add outgoing transitions
+			int outgoingTransitionSize = outgoingTransitions.size();
+			if (outgoingTransitionSize == 1) {
+				validationResultMessages.add(
+					new ValidationResultMessage(ValidationResult.WARNING, 
+						"Fork nodes should have at least two outgoing transitions", 
+							new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
+			}
+			else if (outgoingTransitionSize < 1) {
+				validationResultMessages.add(
+					new ValidationResultMessage(ValidationResult.ERROR, 
+						"A fork node must have at least one outgoing transition", 
+							new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
+			}
 		}
 		// Targets of fork nodes must always be in distinct regions
 		Set<Region> targetedRegions = new HashSet<Region>();
@@ -1589,22 +1795,28 @@ public class StatechartModelValidator extends ActionModelValidator {
 	}
 	
 	public Collection<ValidationResultMessage> checkMergeNodes(MergeState merge) {
+		return checkMergeNodes(merge, StatechartModelDerivedFeatures.getContainingStatechart(merge));
+	}
+	
+	protected Collection<ValidationResultMessage> checkMergeNodes(MergeState merge, StatechartDefinition context) {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
-		Collection<Transition> incomingTransitions = StatechartModelDerivedFeatures.getIncomingTransitions(merge);
-		int incomingTransitionSize = incomingTransitions.size();
-		if (incomingTransitionSize == 1) {
-			validationResultMessages.add(
-				new ValidationResultMessage(ValidationResult.WARNING, 
-					"Merge nodes should have at least two incoming transitions", 
-						new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
+		if (isCompletenessChecked(context)) { // Subtypes can add incoming transitions
+			Collection<Transition> incomingTransitions = StatechartModelDerivedFeatures.getIncomingTransitions(merge, context);
+			int incomingTransitionSize = incomingTransitions.size();
+			if (incomingTransitionSize == 1) {
+				validationResultMessages.add(
+					new ValidationResultMessage(ValidationResult.WARNING, 
+						"Merge nodes should have at least two incoming transitions", 
+							new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
+			}
+			else if (incomingTransitionSize < 1) {
+				validationResultMessages.add(
+					new ValidationResultMessage(ValidationResult.ERROR, 
+						"A merge node must have at least one incoming transition", 
+							new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
+			}
 		}
-		else if (incomingTransitionSize < 1) {
-			validationResultMessages.add(
-				new ValidationResultMessage(ValidationResult.ERROR, 
-					"A merge node must have at least one incoming transition", 
-						new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
-		}
-		Collection<Transition> outgoingTransitions = StatechartModelDerivedFeatures.getOutgoingTransitions(merge);
+		Collection<Transition> outgoingTransitions = StatechartModelDerivedFeatures.getOutgoingTransitions(merge, context);
 		int outgoingTransitionSize = outgoingTransitions.size();
 		if (outgoingTransitionSize != 1) {
 			validationResultMessages.add(
@@ -1616,22 +1828,28 @@ public class StatechartModelValidator extends ActionModelValidator {
 	}
 	
 	public Collection<ValidationResultMessage> checkJoinNodes(JoinState join) {
+		return checkJoinNodes(join, StatechartModelDerivedFeatures.getContainingStatechart(join));
+	}
+	
+	protected Collection<ValidationResultMessage> checkJoinNodes(JoinState join, StatechartDefinition context) {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
-		Collection<Transition> incomingTransitions = StatechartModelDerivedFeatures.getIncomingTransitions(join);
-		int incomingTransitionSize = incomingTransitions.size();
-		if (incomingTransitionSize == 1) {
-			validationResultMessages.add(
-				new ValidationResultMessage(ValidationResult.WARNING, 
-					"Join nodes should have at least two incoming transitions", 
-						new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
+		Collection<Transition> incomingTransitions = StatechartModelDerivedFeatures.getIncomingTransitions(join, context);
+		if (isCompletenessChecked(context)) { // Subtypes can add incoming transitions
+			int incomingTransitionSize = incomingTransitions.size();
+			if (incomingTransitionSize == 1) {
+				validationResultMessages.add(
+					new ValidationResultMessage(ValidationResult.WARNING, 
+						"Join nodes should have at least two incoming transitions", 
+							new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
+			}
+			else if (incomingTransitionSize < 1) {
+				validationResultMessages.add(
+					new ValidationResultMessage(ValidationResult.ERROR, 
+						"A join node must have at least one incoming transition", 
+							new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
+			}
 		}
-		else if (incomingTransitionSize < 1) {
-			validationResultMessages.add(
-				new ValidationResultMessage(ValidationResult.ERROR, 
-					"A join node must have at least one incoming transition", 
-						new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
-		}
-		Collection<Transition> outgoingTransitions = StatechartModelDerivedFeatures.getOutgoingTransitions(join);
+		Collection<Transition> outgoingTransitions = StatechartModelDerivedFeatures.getOutgoingTransitions(join, context);
 		int outgoingTransitionSize = outgoingTransitions.size();
 		if (outgoingTransitionSize != 1) {
 			validationResultMessages.add(
@@ -1655,6 +1873,13 @@ public class StatechartModelValidator extends ActionModelValidator {
 			}
 		}
 		return validationResultMessages;
+	}
+	
+	/**
+	 * Requirements that subtypes can still satisfy by adding transitions are not checked in abstract statecharts.
+	 */
+	private boolean isCompletenessChecked(StatechartDefinition context) {
+		return context != null && !context.isAbstract();
 	}
 	
 	public Collection<ValidationResultMessage> checkPseudoNodeTransitions(Transition transition) {
@@ -1849,8 +2074,9 @@ public class StatechartModelValidator extends ActionModelValidator {
 		SchedulingOrder schedulingOrder = statechart.getSchedulingOrder();
 		if (schedulingOrder == SchedulingOrder.TOP_DOWN) {
 			StateNode sourceState = StatechartModelDerivedFeatures.getSourceNode(transition);
+			// In the context of the statechart of the transition (its source can be an inherited node)
 			Collection<Transition> parentTransitions = StatechartModelDerivedFeatures
-					.getOutgoingTransitionsOfAncestors(sourceState);
+					.getOutgoingTransitionsOfAncestors(sourceState, statechart);
 			AbstractTransition nonDeterministicTransition = checkTransitionDeterminism(transition, parentTransitions);
 			if (nonDeterministicTransition != null) {
 				validationResultMessages.add(
@@ -1902,16 +2128,23 @@ public class StatechartModelValidator extends ActionModelValidator {
 			Collection<Region> siblingRegions = new HashSet<Region>(
 					parentState.getRegions());
 			siblingRegions.remove(parentRegion);
-			Collection<AbstractTransition> parallelTransitions = getTransitionsOfSiblingRegions(siblingRegions);
+			// In the context of the statechart of the transition (subtypes can add transitions to inherited nodes)
+			Collection<AbstractTransition> parallelTransitions = getTransitionsOfSiblingRegions(siblingRegions,
+					StatechartModelDerivedFeatures.getContainingStatechart(transition));
 			return checkTransitionDeterminism(transition, parallelTransitions);
 		}
 		return null;
 	}
 	
 	public Collection<AbstractTransition> getTransitionsOfSiblingRegions(Collection<Region> siblingRegions) {
+		return getTransitionsOfSiblingRegions(siblingRegions, null);
+	}
+	
+	protected Collection<AbstractTransition> getTransitionsOfSiblingRegions(Collection<Region> siblingRegions,
+			StatechartDefinition context) {
 		Collection<AbstractTransition> siblingTransitions = new HashSet<AbstractTransition>();
 		siblingRegions.stream().map(it -> it.getStateNodes()).forEach(it -> it.stream()
-				.map(node -> StatechartModelDerivedFeatures.getOutgoingAndInternalTransitions(node))
+				.map(node -> StatechartModelDerivedFeatures.getOutgoingAndInternalTransitions(node, context))
 				.forEach(sibling -> siblingTransitions.addAll(sibling)));
 		return siblingTransitions;
 	}
@@ -2093,13 +2326,45 @@ public class StatechartModelValidator extends ActionModelValidator {
 			// Abstract components can leave ports unconnected
 			return validationResultMessages;
 		}
-		Collection<Port> unusedPorts = StatechartModelDerivedFeatures.getUnusedPorts(instance);
+		// Inherited ports of the type and bindings and channels of the supertypes are considered, too
+		Collection<Port> unusedPorts = StatechartModelDerivedFeatures.getUnusedPortsWithInherited(instance, type);
 		if (!unusedPorts.isEmpty()) {
 			validationResultMessages.add(
 				new ValidationResultMessage(ValidationResult.WARNING, 
 					"The following ports are used neither in a system port binding nor a channel: " +
 						unusedPorts.stream().map(it -> it.getName()).collect(Collectors.toSet()),
 							new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
+		}
+		return validationResultMessages;
+	}
+	
+	/**
+	 * The ports of inherited instances can be bound and connected in the subtypes, so they are checked in the context
+	 * of every non-abstract subtype (in addition to the check in the context of the declaring component).
+	 */
+	public Collection<ValidationResultMessage> checkInheritedComponentInstances(CompositeComponent composite) {
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+		if (composite.isAbstract() || !StatechartModelDerivedFeatures.hasSupertype(composite)) {
+			return validationResultMessages;
+		}
+		List<ComponentInstance> ownInstances = StatechartModelDerivedFeatures.getInstances(composite);
+		for (ComponentInstance instance : StatechartModelDerivedFeatures.getInstancesWithInherited(composite)) {
+			if (ownInstances.contains(instance)) {
+				continue; // Checked by checkComponentInstances
+			}
+			try {
+				Collection<Port> unusedPorts = StatechartModelDerivedFeatures.getUnusedPortsWithInherited(instance, composite);
+				if (!unusedPorts.isEmpty()) {
+					validationResultMessages.add(
+						new ValidationResultMessage(ValidationResult.WARNING, 
+							"The following ports of inherited instance " + instance.getName() +
+								" are used neither in a system port binding nor a channel: " +
+									unusedPorts.stream().map(it -> it.getName()).collect(Collectors.toSet()),
+										new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
+				}
+			} catch (IllegalArgumentException e) {
+				// Unresolved type, reported by the linker
+			}
 		}
 		return validationResultMessages;
 	}
@@ -2473,11 +2738,13 @@ public class StatechartModelValidator extends ActionModelValidator {
 		EObject root = EcoreUtil.getRootContainer(compositeChannel);
 		List<Channel> unfoldedChannels = StatechartModelDerivedFeatures.getUnfoldedChannels(compositeChannel);
 		List<List<InstancePortReference>> channelPorts = new ArrayList<List<InstancePortReference>>();
-		// Inherited channels are considered, too
+		// Inherited channels are considered, too (but not those of other components, e.g., sibling subtypes
+		// of the same supertype, which can refer to the same inherited instances)
+		EObject channelContainer = (parentComponent != null) ? parentComponent : root;
 		Set<Channel> channels = new LinkedHashSet<Channel>(
-				ecoreUtil.getAllContentsOfType(root, Channel.class));
+				ecoreUtil.getAllContentsOfType(channelContainer, Channel.class));
 		Set<CompositeChannel> compositeChannels = new LinkedHashSet<CompositeChannel>(
-				ecoreUtil.getAllContentsOfType(root, CompositeChannel.class));
+				ecoreUtil.getAllContentsOfType(channelContainer, CompositeChannel.class));
 		if (parentComponent != null) {
 			channels.addAll(
 					StatechartModelDerivedFeatures.getAllContentsOfTypeWithInherited(parentComponent, Channel.class));
@@ -2694,7 +2961,7 @@ public class StatechartModelValidator extends ActionModelValidator {
 		if (container instanceof AsynchronousAdapter adapter) {
 			String portName = port.getName();
 			SynchronousComponent type = adapter.getWrappedComponent().getType();
-			List<Port> ports = type.getPorts();
+			List<Port> ports = StatechartModelDerivedFeatures.getAllPortsWithInherited(type);
 			if (ports.stream().anyMatch(it -> it.getName().equals(portName))) {
 				validationResultMessages.add(
 					new ValidationResultMessage(ValidationResult.ERROR, 
