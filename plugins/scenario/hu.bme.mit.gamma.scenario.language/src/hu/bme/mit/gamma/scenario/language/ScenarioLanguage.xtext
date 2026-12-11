@@ -19,10 +19,7 @@ ScenarioPackage returns ScenarioModel::ScenarioPackage:
 	'package' name=ID
 	('import' imports+=[InterfaceModel::Package|STRING])*
 	'component' component=[InterfaceModel::Component]
-	(typeDeclarations+=TypeDeclaration |
-	 constantDeclarations+=ConstantDeclaration |
-	 functionDeclarations+=FunctionDeclaration |
-	 basicConstraintDefinitions+=BasicConstraintDefinition)*
+	PackageDeclarations
 	(scenarios+=ScenarioDeclaration)+;
 
 ScenarioDeclaration returns ScenarioModel::ScenarioDeclaration:
@@ -70,7 +67,7 @@ AbstractInteraction returns ScenarioModel::Occurrence:
 ScenarioReference returns ScenarioModel::ScenarioDefinitionReference:
 	{ScenarioModel::ScenarioDefinitionReference}
 	'call' scenarioDefinition=[ScenarioModel::ScenarioDeclaration]
-	('('arguments+=Expression(',' arguments+=Expression)*')')?;
+	Arguments?;
 
 	
 ScenarioAssignment returns ScenarioModel::ScenarioAssignmentStatement:
@@ -106,7 +103,7 @@ ModalInteractionSet returns ScenarioModel::DeterministicOccurrenceSet:
 
 Interaction returns ScenarioModel::Interaction:
 	(modality=ModalityDefinition)? direction=InteractionDirectionDefinition port=[InterfaceModel::Port] '.'
-	event=[InterfaceModel::Event] ('(' arguments+=Expression (',' arguments+=Expression)* ')')?;
+	event=[InterfaceModel::Event] Arguments?;
 
 Delay returns ScenarioModel::Delay:
 	'delay' '(' minimum=Expression ('..' maximum=Expression)? ')';

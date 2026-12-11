@@ -154,7 +154,7 @@ ComponentReference returns ComponentReference:
 ;
 
 PlainComponentReference returns ComponentReference:
-	component=[interface::Component] ('(' arguments+=Expression (',' arguments+=Expression)* ')')?
+	component=[interface::Component] Arguments?
 ;
 
 XstsReference returns XstsReference:
@@ -243,87 +243,74 @@ Coverage returns Coverage:
 
 StateCoverage returns StateCoverage:
 	{StateCoverage} 'state-coverage' ('{' 
-		('include' ':' '[' include+=ComponentInstanceReferenceExpression (',' include+=ComponentInstanceReferenceExpression)* ']')?
-		('exclude' ':' '[' exclude+=ComponentInstanceReferenceExpression (',' exclude+=ComponentInstanceReferenceExpression)* ']')?
+		CoverageInstances
 	'}')?
 ;
 
 OrthogonalStateCombinationCoverage returns OrthogonalStateCombinationCoverage:
 	{OrthogonalStateCombinationCoverage} 'orthogonal-state-combination-coverage' ('{'
-		('include' ':' '[' include+=ComponentInstanceReferenceExpression (',' include+=ComponentInstanceReferenceExpression)* ']')?
-		('exclude' ':' '[' exclude+=ComponentInstanceReferenceExpression (',' exclude+=ComponentInstanceReferenceExpression)* ']')?
+		CoverageInstances
 	'}')?
 ;
 
 OrthogonalLeafStateCombinationCoverage returns OrthogonalLeafStateCombinationCoverage:
 	{OrthogonalLeafStateCombinationCoverage} 'orthogonal-leaf-state-combination-coverage' ('{'
-		('include' ':' '[' include+=ComponentInstanceReferenceExpression (',' include+=ComponentInstanceReferenceExpression)* ']')?
-		('exclude' ':' '[' exclude+=ComponentInstanceReferenceExpression (',' exclude+=ComponentInstanceReferenceExpression)* ']')?
+		CoverageInstances
 	'}')?
 ;
 
 UnstableStateCoverage returns UnstableStateCoverage:
 	{UnstableStateCoverage} 'unstable-state-coverage' ('{' 
-		('include' ':' '[' include+=ComponentInstanceReferenceExpression (',' include+=ComponentInstanceReferenceExpression)* ']')?
-		('exclude' ':' '[' exclude+=ComponentInstanceReferenceExpression (',' exclude+=ComponentInstanceReferenceExpression)* ']')?
+		CoverageInstances
 	'}')?
 ;
 
 TrapStateCoverage returns TrapStateCoverage:
 	{TrapStateCoverage} 'trap-state-coverage' ('{' 
-		('include' ':' '[' include+=ComponentInstanceReferenceExpression (',' include+=ComponentInstanceReferenceExpression)* ']')?
-		('exclude' ':' '[' exclude+=ComponentInstanceReferenceExpression (',' exclude+=ComponentInstanceReferenceExpression)* ']')?
+		CoverageInstances
 	'}')?
 ;
 
 DeadlockStateCoverage returns DeadlockStateCoverage:
 	{DeadlockStateCoverage} 'deadlock-state-coverage' ('{' 
-		('include' ':' '[' include+=ComponentInstanceReferenceExpression (',' include+=ComponentInstanceReferenceExpression)* ']')?
-		('exclude' ':' '[' exclude+=ComponentInstanceReferenceExpression (',' exclude+=ComponentInstanceReferenceExpression)* ']')?
+		CoverageInstances
 	'}')?
 ;
 
 DeadlockCoverage returns DeadlockCoverage:
 	{DeadlockCoverage} 'deadlock-coverage' ('{' 
-		('include' ':' '[' include+=ComponentInstanceReferenceExpression (',' include+=ComponentInstanceReferenceExpression)* ']')?
-		('exclude' ':' '[' exclude+=ComponentInstanceReferenceExpression (',' exclude+=ComponentInstanceReferenceExpression)* ']')?
+		CoverageInstances
 	'}')?
 ;
 
 CompletenessCoverage returns CompletenessCoverage:
 	{CompletenessCoverage} 'completeness-coverage' ('{' 
-		('include' ':' '[' include+=ComponentInstanceReferenceExpression (',' include+=ComponentInstanceReferenceExpression)* ']')?
-		('exclude' ':' '[' exclude+=ComponentInstanceReferenceExpression (',' exclude+=ComponentInstanceReferenceExpression)* ']')?
+		CoverageInstances
 	'}')?
 ;
 
 NonDeterministicTransitionCoverage returns NonDeterministicTransitionCoverage:
 	{NonDeterministicTransitionCoverage} 'nondeterministic-transition-coverage' ('{' 
-		('include' ':' '[' include+=ComponentInstanceReferenceExpression (',' include+=ComponentInstanceReferenceExpression)* ']')?
-		('exclude' ':' '[' exclude+=ComponentInstanceReferenceExpression (',' exclude+=ComponentInstanceReferenceExpression)* ']')?
+		CoverageInstances
 	'}')?
 ;
 
 TransitionCoverage returns TransitionCoverage:
 	{TransitionCoverage} 'transition-coverage' ('{' 
-		('include' ':' '[' include+=ComponentInstanceReferenceExpression (',' include+=ComponentInstanceReferenceExpression)* ']')?
-		('exclude' ':' '[' exclude+=ComponentInstanceReferenceExpression (',' exclude+=ComponentInstanceReferenceExpression)* ']')?
+		CoverageInstances
 	'}')?
 ;
 
 TransitionPairCoverage returns TransitionPairCoverage:
 	{TransitionPairCoverage} 'transition-pair-coverage' ('{' 
-		('include' ':' '[' include+=ComponentInstanceReferenceExpression (',' include+=ComponentInstanceReferenceExpression)* ']')?
-		('exclude' ':' '[' exclude+=ComponentInstanceReferenceExpression (',' exclude+=ComponentInstanceReferenceExpression)* ']')?
+		CoverageInstances
 	'}')?
 ;
 
 OutEventCoverage returns OutEventCoverage:
 	{OutEventCoverage} 'out-event-coverage' ('{' 
-		('include' ':' '[' include+=ComponentInstanceReferenceExpression (',' include+=ComponentInstanceReferenceExpression)* ']')?
-		('exclude' ':' '[' exclude+=ComponentInstanceReferenceExpression (',' exclude+=ComponentInstanceReferenceExpression)* ']')?
-		('port-include' ':' '[' portInclude+=ComponentInstancePortReferenceExpression (',' portInclude+=ComponentInstancePortReferenceExpression)* ']')?
-		('port-exclude' ':' '[' portExclude+=ComponentInstancePortReferenceExpression (',' portExclude+=ComponentInstancePortReferenceExpression)* ']')?
+		CoverageInstances
+		CoveragePorts
 	'}')?
 ;
 
@@ -331,10 +318,8 @@ InteractionCoverage returns InteractionCoverage:
 	{InteractionCoverage} 'interaction-coverage' ('{'
 		('sender-coverage-criterion' ':' senderCoverageCriterion=InteractionCoverageCriterion)?
 		('receiver-coverage-criterion' ':' receiverCoverageCriterion=InteractionCoverageCriterion)?
-		('include' ':' '[' include+=ComponentInstanceReferenceExpression (',' include+=ComponentInstanceReferenceExpression)* ']')?
-		('exclude' ':' '[' exclude+=ComponentInstanceReferenceExpression (',' exclude+=ComponentInstanceReferenceExpression)* ']')?
-		('port-include' ':' '[' portInclude+=ComponentInstancePortReferenceExpression (',' portInclude+=ComponentInstancePortReferenceExpression)* ']')?
-		('port-exclude' ':' '[' portExclude+=ComponentInstancePortReferenceExpression (',' portExclude+=ComponentInstancePortReferenceExpression)* ']')?
+		CoverageInstances
+		CoveragePorts
 		('state-include' ':' '[' stateInclude+=ComponentInstanceStateConfigurationReferenceExpression (',' stateInclude+=ComponentInstanceStateConfigurationReferenceExpression)* ']')?
 		('state-exclude' ':' '[' stateExclude+=ComponentInstanceStateConfigurationReferenceExpression (',' stateExclude+=ComponentInstanceStateConfigurationReferenceExpression)* ']')?
 		('transition-include' ':' '[' transitionInclude+=ComponentInstanceTransitionIdReferenceExpression (',' transitionInclude+=ComponentInstanceTransitionIdReferenceExpression)* ']')?
@@ -345,8 +330,7 @@ InteractionCoverage returns InteractionCoverage:
 DataflowCoverage returns DataflowCoverage:
 	{DataflowCoverage} 'dataflow-coverage' ('{' 
 		('coverage-criterion' ':' dataflowCoverageCriterion=DataflowCoverageCriterion)?
-		('include' ':' '[' include+=ComponentInstanceReferenceExpression (',' include+=ComponentInstanceReferenceExpression)* ']')?
-		('exclude' ':' '[' exclude+=ComponentInstanceReferenceExpression (',' exclude+=ComponentInstanceReferenceExpression)* ']')?
+		CoverageInstances
 		('variable-include' ':' '[' variableInclude+=ComponentInstanceVariableReferenceExpression (',' variableInclude+=ComponentInstanceVariableReferenceExpression)* ']')?
 		('variable-exclude' ':' '[' variableExclude+=ComponentInstanceVariableReferenceExpression (',' variableExclude+=ComponentInstanceVariableReferenceExpression)* ']')?
 	'}')?
@@ -355,18 +339,27 @@ DataflowCoverage returns DataflowCoverage:
 InteractionDataflowCoverage returns InteractionDataflowCoverage:
 	{InteractionDataflowCoverage} 'interaction-dataflow-coverage' ('{' 
 		('coverage-criterion' ':' interactionDataflowCoverageCriterion=DataflowCoverageCriterion)?
-		('include' ':' '[' include+=ComponentInstanceReferenceExpression (',' include+=ComponentInstanceReferenceExpression)* ']')?
-		('exclude' ':' '[' exclude+=ComponentInstanceReferenceExpression (',' exclude+=ComponentInstanceReferenceExpression)* ']')?
-		('port-include' ':' '[' portInclude+=ComponentInstancePortReferenceExpression (',' portInclude+=ComponentInstancePortReferenceExpression)* ']')?
-		('port-exclude' ':' '[' portExclude+=ComponentInstancePortReferenceExpression (',' portExclude+=ComponentInstancePortReferenceExpression)* ']')?
+		CoverageInstances
+		CoveragePorts
 	'}')?
 ;
 
 QueueOverflowCoverage returns QueueOverflowCoverage:
 	{QueueOverflowCoverage} 'queue-overflow-coverage' ('{' 
-		('include' ':' '[' include+=ComponentInstanceReferenceExpression (',' include+=ComponentInstanceReferenceExpression)* ']')?
-		('exclude' ':' '[' exclude+=ComponentInstanceReferenceExpression (',' exclude+=ComponentInstanceReferenceExpression)* ']')?
+		CoverageInstances
 	'}')?
+;
+
+// Common parts of coverages
+
+fragment CoverageInstances returns Coverage:
+	('include' ':' '[' include+=ComponentInstanceReferenceExpression (',' include+=ComponentInstanceReferenceExpression)* ']')?
+	('exclude' ':' '[' exclude+=ComponentInstanceReferenceExpression (',' exclude+=ComponentInstanceReferenceExpression)* ']')?
+;
+
+fragment CoveragePorts returns EventCoverage:
+	('port-include' ':' '[' portInclude+=ComponentInstancePortReferenceExpression (',' portInclude+=ComponentInstancePortReferenceExpression)* ']')?
+	('port-exclude' ':' '[' portExclude+=ComponentInstancePortReferenceExpression (',' portExclude+=ComponentInstancePortReferenceExpression)* ']')?
 ;
 
 enum InteractionCoverageCriterion returns InteractionCoverageCriterion:
@@ -505,7 +498,7 @@ StatechartContractTestGeneration returns StatechartContractTestGeneration:
 StatechartContractGeneration returns StatechartContractGeneration:
 	{StatechartContractGeneration} 
 	'statechart-contract' '{'
-	 'scenario' ':' scenario= [scenario::ScenarioDeclaration] ('(' arguments+=Expression  (',' arguments+=Expression )* ')')?
+	 'scenario' ':' scenario= [scenario::ScenarioDeclaration] Arguments?
 	 ('folder' ':' targetFolder+=STRING)?
 	 ('name' ':' fileName+=STRING)?
 	 ('restart-on-cold-violation' ':' StartAsColdViolation=BOOLEAN)?
@@ -524,7 +517,7 @@ enum ContractAutomatonType returns  ContractAutomatonType:
 
 PhaseStatechartGeneration returns PhaseStatechartGeneration:
 	{PhaseStatechartGeneration} 'phase-statechart' '{'
-		'statechart' ':' statechart=[statechart::StatechartDefinition] ('(' arguments+=Expression (',' arguments+=Expression)* ')')? 
+		'statechart' ':' statechart=[statechart::StatechartDefinition] Arguments?
 		(
 		'folder' ':' targetFolder+=STRING |
 		'file' ':' fileName+=STRING // The name of the generated file

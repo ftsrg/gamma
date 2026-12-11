@@ -25,7 +25,7 @@ FunctionDeclaration returns ConstraintModel::FunctionDeclaration:
 ;
 
 ProcedureDeclaration returns ActionModel::ProcedureDeclaration:
-	'procedure' name=ID ('(' (parameterDeclarations+=ParameterDeclaration (',' parameterDeclarations+=ParameterDeclaration)*)? ')')? ':' type=Type
+	'procedure' name=ID ParameterDeclarationList? ':' type=Type
 	(body=Block)?
 ;
 
@@ -163,20 +163,4 @@ AssertionStatement returns ActionModel::AssertionStatement:
 	'assert' '(' assertion=Expression ')'
 ;
 
-// Lvalue expression rules based on the constraint model
-
-AssignableAccessExpression returns ConstraintModel::ReferenceExpression:
-	AssignablePrimaryExpression(
-		{ConstraintModel::ArrayAccessExpression.operand=current} '[' index=Expression ']' |
-		{ConstraintModel::RecordAccessExpression.operand=current} '.' fieldReference=FieldReferenceExpression
-	)* 
-;
-
-AssignablePrimaryExpression returns ConstraintModel::ReferenceExpression: 
-	  AssignableDirectReferenceExpression | 
-	 '(' AssignableAccessExpression ')'
-;
-
-AssignableDirectReferenceExpression returns ConstraintModel::ReferenceExpression:
-	DirectReferenceExpression
-;
+// The lvalue expression rules (e.g., AssignableAccessExpression) are defined in the expression language

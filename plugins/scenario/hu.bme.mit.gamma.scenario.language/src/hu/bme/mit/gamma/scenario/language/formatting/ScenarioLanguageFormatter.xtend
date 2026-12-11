@@ -57,7 +57,7 @@ class ScenarioLanguageFormatter extends AbstractDeclarativeFormatter {
 			config.setLinewrap.around(pair.second)
 		]
 
-		config.setNoSpace.before(grammar.interactionAccess.group_5)
+		config.setNoSpace.before(grammar.interactionAccess.argumentsParserRuleCall_5)
 
 		grammar.findKeywords(
 			grammar.unorderedCombinedFragmentDefinitionAccess.andKeyword_4_0.value,

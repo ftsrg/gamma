@@ -73,38 +73,27 @@ public class GenModelFormatter extends AbstractDeclarativeFormatter {
         c.setLinewrap(1).after(f.getOrchestratingConstraintAccess().getMinimumPeriodAssignment_2());
         c.setLinewrap(1).after(f.getOrchestratingConstraintAccess().getMaximumPeriodAssignment_5());
         // Coverage
+        // Include and exclude lists (shared fragments of all coverages)
+        c.setLinewrap(1).after(f.getCoverageInstancesAccess().getGroup_0());
+        c.setLinewrap(1).after(f.getCoverageInstancesAccess().getGroup_1());
+        c.setLinewrap(1).after(f.getCoveragePortsAccess().getGroup_0());
+        c.setLinewrap(1).after(f.getCoveragePortsAccess().getGroup_1());
         c.setLinewrap(1).after(f.getStateCoverageAccess().getRule());
-        c.setLinewrap(1).after(f.getStateCoverageAccess().getGroup_2_1());
-        c.setLinewrap(1).after(f.getStateCoverageAccess().getGroup_2_2());
         c.setLinewrap(1).after(f.getTransitionCoverageAccess().getRule());
-        c.setLinewrap(1).after(f.getTransitionCoverageAccess().getGroup_2_1());
-        c.setLinewrap(1).after(f.getTransitionCoverageAccess().getGroup_2_2());
         c.setLinewrap(1).after(f.getOutEventCoverageAccess().getRule());
-        c.setLinewrap(1).after(f.getOutEventCoverageAccess().getGroup_2_1());
-        c.setLinewrap(1).after(f.getOutEventCoverageAccess().getGroup_2_2());
         c.setLinewrap(1).after(f.getInteractionCoverageAccess().getRule());
-        c.setLinewrap(1).after(f.getInteractionCoverageAccess().getGroup_2_1());
-        c.setLinewrap(1).after(f.getInteractionCoverageAccess().getGroup_2_2());
-        c.setLinewrap(1).after(f.getInteractionCoverageAccess().getGroup_2_3());
-        c.setLinewrap(1).after(f.getInteractionCoverageAccess().getGroup_2_4());
-        c.setLinewrap(1).after(f.getInteractionCoverageAccess().getGroup_2_5());
-        c.setLinewrap(1).after(f.getInteractionCoverageAccess().getGroup_2_6());
-        c.setLinewrap(1).after(f.getInteractionCoverageAccess().getGroup_2_7());
-        c.setLinewrap(1).after(f.getInteractionCoverageAccess().getGroup_2_8());
-        c.setLinewrap(1).after(f.getInteractionCoverageAccess().getGroup_2_9());
-        c.setLinewrap(1).after(f.getInteractionCoverageAccess().getGroup_2_10());
+        c.setLinewrap(1).after(f.getInteractionCoverageAccess().getGroup_2_1()); // Sender criterion
+        c.setLinewrap(1).after(f.getInteractionCoverageAccess().getGroup_2_2()); // Receiver criterion
+        c.setLinewrap(1).after(f.getInteractionCoverageAccess().getGroup_2_5()); // State include
+        c.setLinewrap(1).after(f.getInteractionCoverageAccess().getGroup_2_6()); // State exclude
+        c.setLinewrap(1).after(f.getInteractionCoverageAccess().getGroup_2_7()); // Transition include
+        c.setLinewrap(1).after(f.getInteractionCoverageAccess().getGroup_2_8()); // Transition exclude
         c.setLinewrap(1).after(f.getDataflowCoverageAccess().getRule());
-        c.setLinewrap(1).after(f.getDataflowCoverageAccess().getGroup_2_1());
-        c.setLinewrap(1).after(f.getDataflowCoverageAccess().getGroup_2_2());
-        c.setLinewrap(1).after(f.getDataflowCoverageAccess().getGroup_2_3());
-        c.setLinewrap(1).after(f.getDataflowCoverageAccess().getGroup_2_4());
-        c.setLinewrap(1).after(f.getDataflowCoverageAccess().getGroup_2_5());
+        c.setLinewrap(1).after(f.getDataflowCoverageAccess().getGroup_2_1()); // Criterion
+        c.setLinewrap(1).after(f.getDataflowCoverageAccess().getGroup_2_3()); // Variable include
+        c.setLinewrap(1).after(f.getDataflowCoverageAccess().getGroup_2_4()); // Variable exclude
         c.setLinewrap(1).after(f.getInteractionDataflowCoverageAccess().getRule());
-        c.setLinewrap(1).after(f.getInteractionDataflowCoverageAccess().getGroup_2_1());
-        c.setLinewrap(1).after(f.getInteractionDataflowCoverageAccess().getGroup_2_2());
-        c.setLinewrap(1).after(f.getInteractionDataflowCoverageAccess().getGroup_2_3());
-        c.setLinewrap(1).after(f.getInteractionDataflowCoverageAccess().getGroup_2_4());
-        c.setLinewrap(1).after(f.getInteractionDataflowCoverageAccess().getGroup_2_5());
+        c.setLinewrap(1).after(f.getInteractionDataflowCoverageAccess().getGroup_2_1()); // Criterion
         // Test generation
         c.setLinewrap(1).after(f.getTestGenerationAccess().getExecutionTraceAssignment_4());
         c.setLinewrap(1).after(f.getTestGenerationAccess().getTargetFolderAssignment_5_0_2());

@@ -38,10 +38,9 @@ public class ActionLanguageFormatterUtil {
 	}
 	
 	protected void setFunctionDefinitions(FormattingConfig c, ActionLanguageGrammarAccess f) {
-		c.setNoSpace().around(f.getProcedureDeclarationAccess().getLeftParenthesisKeyword_2_0());
-		c.setNoSpace().before(f.getProcedureDeclarationAccess().getRightParenthesisKeyword_2_2());
-		c.setNoSpace().around(f.getLambdaDeclarationAccess().getLeftParenthesisKeyword_2_0());
-		c.setNoSpace().before(f.getLambdaDeclarationAccess().getRightParenthesisKeyword_2_2());
+		// Parameter lists of lambdas, procedures, components, etc. (shared fragment of the expression language)
+		c.setNoSpace().around(f.getParameterDeclarationListAccess().getLeftParenthesisKeyword_0());
+		c.setNoSpace().before(f.getParameterDeclarationListAccess().getRightParenthesisKeyword_2());
 	}
 
 	protected void setStatements(FormattingConfig c, ActionLanguageGrammarAccess f) {

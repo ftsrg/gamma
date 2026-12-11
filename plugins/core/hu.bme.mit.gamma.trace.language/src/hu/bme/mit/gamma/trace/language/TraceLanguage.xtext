@@ -20,7 +20,7 @@ import "http://www.mit.bme.hu/gamma/statechart/Model/Interface" as InterfaceMode
 ExecutionTrace returns ExecutionTrace:
 	'import' ^import=[InterfaceModel::Package | STRING]
 	 annotations+=ExecutionTraceAnnotations*
-	'trace' name=ID 'of' (component=[InterfaceModel::Component] ('(' arguments+=Expression (',' arguments+=Expression)* ')')?)
+	'trace' name=ID 'of' (component=[InterfaceModel::Component] Arguments?)
 	(variableDeclarations+=VariableDeclaration)*
 	steps+=Step
 	(steps+=Step)*
@@ -91,23 +91,7 @@ AssignmentAct returns AssignmentAct:
 	'assign' lhs=AssignableAccessExpression ':=' rhs=Expression
 ;
 
-// Same as in the action language
-
-AssignableAccessExpression returns ConstraintModel::ReferenceExpression:
-	AssignablePrimaryExpression(
-		{ConstraintModel::ArrayAccessExpression.operand=current} '[' index=Expression ']' |
-		{ConstraintModel::RecordAccessExpression.operand=current} '.' fieldReference=FieldReferenceExpression
-	)* 
-;
-
-AssignablePrimaryExpression returns ConstraintModel::ReferenceExpression: 
-	AssignableDirectReferenceExpression | 
-	'(' AssignableAccessExpression ')'
-;
-
-AssignableDirectReferenceExpression returns ConstraintModel::ReferenceExpression:
-	{ConstraintModel::DirectReferenceExpression} declaration=[ConstraintModel::ValueDeclaration]
-;
+// The lvalue expression rules (e.g., AssignableAccessExpression) are defined in the expression language
 
 //
 

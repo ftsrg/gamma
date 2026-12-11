@@ -45,68 +45,43 @@ Effect returns Effect:
 
 StuckAtEffect returns StuckAtEffect:
 	'stuck-at' '{'
-		('reference-mode' ':' termReferenceMode=TermReferenceMode)?
-		('occurrence' ':'  occurrence=Occurrence)?
+		TermReferenceModeSetting
+		OccurrenceSetting
 		('term' ':' term=Expression)
-		(
-			('input' ':' input=ComponentInstanceStateExpression)
-			('varout' ':' varout=ComponentInstanceStateExpression)
-		)?
-		('failure-event' ':' failureEvent=ComponentInstanceEventReferenceExpression)?
-		(template+=Template)?
+		CommonEffectSettings
 	'}'
 ;
 
 FrozenEffect returns FrozenEffect:
 	{FrozenEffect} 'frozen' '{'
-		(
-			('input' ':' input=ComponentInstanceStateExpression)
-			('varout' ':' varout=ComponentInstanceStateExpression)
-		)?
-		('failure-event' ':' failureEvent=ComponentInstanceEventReferenceExpression)?
-		(template+=Template)?
+		CommonEffectSettings
 	'}'
 ;
 
 NonDeterminismEffect returns NonDeterminismEffect:
 	'nondeterminism' '{'
-		('reference-mode' ':' termReferenceMode=TermReferenceMode)?
-		('occurrence' ':'  occurrence=Occurrence)?
+		TermReferenceModeSetting
+		OccurrenceSetting
 		('minimum' ':' minimum=Expression)
 		('maximum' ':' maximum=Expression)
-		(
-			('input' ':' input=ComponentInstanceStateExpression)
-			('varout' ':' varout=ComponentInstanceStateExpression)
-		)?
-		('failure-event' ':' failureEvent=ComponentInstanceEventReferenceExpression)?
-		(template+=Template)?
+		CommonEffectSettings
 	'}'
 ;
 
 NonDeterminismBooleanEffect returns NonDeterminismBooleanEffect:
 	{NonDeterminismBooleanEffect} 'nondeterminism-boolean' '{'
-		('reference-mode' ':' termReferenceMode=TermReferenceMode)?
-		(
-			('input' ':' input=ComponentInstanceStateExpression)
-			('varout' ':' varout=ComponentInstanceStateExpression)
-		)?
-		('failure-event' ':' failureEvent=ComponentInstanceEventReferenceExpression)?
-		(template+=Template)?
+		TermReferenceModeSetting
+		CommonEffectSettings
 	'}'
 ;
 
 ConditionalEffect returns ConditionalEffect:
 	'conditional' '{'
-		('occurrence' ':'  occurrence=Occurrence)?
+		OccurrenceSetting
 		('condition' ':' condition=Expression)
 		('then' ':' then=Expression)
 		('else' ':' else=Expression)
-		(
-			('input' ':' input=ComponentInstanceStateExpression)
-			('varout' ':' varout=ComponentInstanceStateExpression)
-		)?
-		('failure-event' ':' failureEvent=ComponentInstanceEventReferenceExpression)?
-		(template+=Template)?
+		CommonEffectSettings
 	'}'
 ;
 
@@ -114,100 +89,79 @@ RampDownEffect returns RampDownEffect:
 	'ramp-down' '{'
 		('delta' ':' delta=Expression)
 		('bound' ':' bound=Expression)
-		(
-			('input' ':' input=ComponentInstanceStateExpression)
-			('varout' ':' varout=ComponentInstanceStateExpression)
-		)?
-		('failure-event' ':' failureEvent=ComponentInstanceEventReferenceExpression)?
-		(template+=Template)?
+		CommonEffectSettings
 	'}'
 ;
 
 InvertedEffect returns InvertedEffect:
 	{InvertedEffect} 'inverted' '{'
-		(
-			('input' ':' input=ComponentInstanceStateExpression)
-			('varout' ':' varout=ComponentInstanceStateExpression)
-		)?
-		('failure-event' ':' failureEvent=ComponentInstanceEventReferenceExpression)?
-		(template+=Template)?
+		CommonEffectSettings
 	'}'
 ;
 
 StuckAtFixedEffect returns StuckAtFixedEffect:
 	{StuckAtFixedEffect} 'stuck-at-fixed' '{'
-		(
-			('input' ':' input=ComponentInstanceStateExpression)
-			('varout' ':' varout=ComponentInstanceStateExpression)
-		)?
-		('failure-event' ':' failureEvent=ComponentInstanceEventReferenceExpression)?
-		(template+=Template)?
+		CommonEffectSettings
 	'}'
 ;
 
 RandomEffect returns RandomEffect:
 	{RandomEffect} 'random' '{'
-		('reference-mode' ':' termReferenceMode=TermReferenceMode)?
-		(
-			('input' ':' input=ComponentInstanceStateExpression)
-			('varout' ':' varout=ComponentInstanceStateExpression)
-		)?
-		('failure-event' ':' failureEvent=ComponentInstanceEventReferenceExpression)?
-		(template+=Template)?
+		TermReferenceModeSetting
+		CommonEffectSettings
 	'}'
 ;
 
 ErroneousEffect returns ErroneousEffect:
 	{ErroneousEffect} 'erroneous' '{'
-		('reference-mode' ':' termReferenceMode=TermReferenceMode)?
-		(
-			('input' ':' input=ComponentInstanceStateExpression)
-			('varout' ':' varout=ComponentInstanceStateExpression)
-		)?
-		('failure-event' ':' failureEvent=ComponentInstanceEventReferenceExpression)?
-		(template+=Template)?
+		TermReferenceModeSetting
+		CommonEffectSettings
 	'}'
 ;
 
 DeltaOutEffect returns DeltaOutEffect:
 	'delta-out' '{'
-		('reference-mode' ':' termReferenceMode=TermReferenceMode)?
+		TermReferenceModeSetting
 		('delta' ':' delta=Expression)
-		(
-			('input' ':' input=ComponentInstanceStateExpression)
-			('varout' ':' varout=ComponentInstanceStateExpression)
-		)?
-		('failure-event' ':' failureEvent=ComponentInstanceEventReferenceExpression)?
-		(template+=Template)?
+		CommonEffectSettings
 	'}'
 ;
 
 DeltaInRandomEffect returns DeltaInRandomEffect:
 	'delta-in-random' '{'
-		('reference-mode' ':' termReferenceMode=TermReferenceMode)?
+		TermReferenceModeSetting
 		('delta' ':' delta=Expression)
-		(
-			('input' ':' input=ComponentInstanceStateExpression)
-			('varout' ':' varout=ComponentInstanceStateExpression)
-		)?
-		('failure-event' ':' failureEvent=ComponentInstanceEventReferenceExpression)?
-		(template+=Template)?
+		CommonEffectSettings
 	'}'
 ;
 
 DeltaInErroneousEffect returns DeltaInErroneousEffect:
 	'delta-in-erroneous' '{'
-		('reference-mode' ':' termReferenceMode=TermReferenceMode)?
+		TermReferenceModeSetting
 		('delta' ':' delta=Expression)
-		(
-			('input' ':' input=ComponentInstanceStateExpression)
-			('varout' ':' varout=ComponentInstanceStateExpression)
-		)?
-		('failure-event' ':' failureEvent=ComponentInstanceEventReferenceExpression)?
-		(template+=Template)?
+		CommonEffectSettings
 	'}'
 ;
 	
+// Common parts of effects
+
+fragment CommonEffectSettings returns Effect:
+	(
+		('input' ':' input=ComponentInstanceStateExpression)
+		('varout' ':' varout=ComponentInstanceStateExpression)
+	)?
+	('failure-event' ':' failureEvent=ComponentInstanceEventReferenceExpression)?
+	(template+=Template)?
+;
+
+fragment TermReferenceModeSetting returns TermReferenceSpecificEffect:
+	('reference-mode' ':' termReferenceMode=TermReferenceMode)?
+;
+
+fragment OccurrenceSetting returns OccurrenceSpecificEffect:
+	('occurrence' ':' occurrence=Occurrence)?
+;
+
 Template returns Template:
 	SelfFixTemplate
 ;

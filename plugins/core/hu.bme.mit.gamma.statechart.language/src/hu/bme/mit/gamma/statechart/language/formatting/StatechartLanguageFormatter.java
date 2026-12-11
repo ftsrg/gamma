@@ -114,7 +114,7 @@ public class StatechartLanguageFormatter extends AbstractDeclarativeFormatter {
         // No space around guards 
         c.setNoSpace().around(f.getTransitionGuardAndEffectsAccess().getGuardAssignment_0_1());
         // No space before parameters and arguments 
-        c.setNoSpace().before(f.getComponentParametersAccess().getGroup()); // All kinds of components
+        // No space before parameter lists: see ActionLanguageFormatterUtil
         c.setNoSpace().before(f.getArgumentsAccess().getGroup()); // Component instances, raise actions, etc.
         c.setNoSpace().before(f.getEventAccess().getGroup_4());
         c.setNoSpace().before(f.getNotTriggerAccess().getOperandParenthesesTriggerParserRuleCall_1_0());

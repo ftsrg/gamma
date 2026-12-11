@@ -16,20 +16,37 @@ import "http://www.eclipse.org/emf/2002/Ecore" as Ecore
 ///////////////////////////////////////////
 
 ExpressionPackage returns ExpressionPackage:
-	"specification" name=ID ('(' (parameterDeclarations+=ParameterDeclaration (',' parameterDeclarations+=ParameterDeclaration)*)? ')')? '{'
-		(
-			typeDeclarations+=TypeDeclaration |
-			constantDeclarations+=ConstantDeclaration |
-			functionDeclarations+=FunctionDeclaration |
-			basicConstraintDefinitions+=BasicConstraintDefinition
-		)*
+	"specification" name=ID ParameterDeclarationList? '{'
+		PackageDeclarations
 	'}'
+;
+
+// Common parts of packages (also used by subgrammars)
+
+fragment PackageDeclarations returns ExpressionPackage:
+	(
+		typeDeclarations+=TypeDeclaration |
+		constantDeclarations+=ConstantDeclaration |
+		functionDeclarations+=FunctionDeclaration |
+		basicConstraintDefinitions+=BasicConstraintDefinition
+	)*
 ;
 
 ///////////////////////////////////////////
 
 ParameterDeclaration returns ParameterDeclaration:
 	{ParameterDeclaration} name=ID ':' type=Type (':=' expression=Expression)?
+;
+
+// Common parts of parametric and argumented elements (also used by subgrammars); the quantifier
+// expressions cannot use the parameter list, as their rules return expressions (and not parametric elements)
+
+fragment ParameterDeclarationList returns ParametricElement:
+	'(' (parameterDeclarations+=ParameterDeclaration (',' parameterDeclarations+=ParameterDeclaration)*)? ')'
+;
+
+fragment Arguments returns ArgumentedElement:
+	'(' arguments+=Expression (',' arguments+=Expression)* ')'
 ;
 
 FieldDeclaration returns FieldDeclaration:
@@ -73,7 +90,7 @@ FunctionDeclaration:
 ;
 
 LambdaDeclaration returns LambdaDeclaration:
-	'lambda' name=ID ('(' (parameterDeclarations+=ParameterDeclaration (',' parameterDeclarations+=ParameterDeclaration)*)? ')')? ':' type=Type ( ':=' expression=Expression )?
+	'lambda' name=ID ParameterDeclarationList? ':' type=Type ( ':=' expression=Expression )?
 ;
 
 ////////////////////////////////////////
@@ -289,6 +306,24 @@ AbstractDirectReferenceExpression returns AbstractDirectReferenceExpression:
 
 DirectReferenceExpression returns DirectReferenceExpression:
 	declaration=[ValueDeclaration]
+;
+
+// Lvalue expressions, e.g., the left-hand sides of assignments (also used by subgrammars)
+
+AssignableAccessExpression returns ReferenceExpression:
+	AssignablePrimaryExpression(
+		{ArrayAccessExpression.operand=current} '[' index=Expression ']' |
+		{RecordAccessExpression.operand=current} '.' fieldReference=FieldReferenceExpression
+	)* 
+;
+
+AssignablePrimaryExpression returns ReferenceExpression: 
+	AssignableDirectReferenceExpression | 
+	'(' AssignableAccessExpression ')'
+;
+
+AssignableDirectReferenceExpression returns ReferenceExpression: // So it can be overridden
+	DirectReferenceExpression
 ;
 
 LiteralExpression returns Expression:

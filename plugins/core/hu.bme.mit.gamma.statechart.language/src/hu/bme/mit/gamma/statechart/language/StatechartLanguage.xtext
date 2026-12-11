@@ -184,7 +184,7 @@ CompositePort returns InterfaceModel::CompositePort:
 SynchronousStatechartDefinition returns SynchronousStatechartDefinition:
 	StatechartSettings
 	(abstract?='abstract')? 'statechart' name=ID
-	ComponentParameters
+	ParameterDeclarationList?
 	ComponentPorts
 	('extends' supertype=[SynchronousStatechartDefinition])? '{'
 		StatechartBody
@@ -195,7 +195,7 @@ AsynchronousStatechartDefinition returns AsynchronousStatechartDefinition:
 	'@Asynchronous'
 	StatechartSettings
 	(abstract?='abstract')? 'statechart' name=ID ('capacity' '(' capacity=Expression ')')?
-	ComponentParameters
+	ParameterDeclarationList?
 	ComponentPorts
 	('extends' supertype=[AsynchronousStatechartDefinition])? '{'
 		StatechartBody
@@ -205,15 +205,13 @@ AsynchronousStatechartDefinition returns AsynchronousStatechartDefinition:
 // Common parts of statechart definitions
 
 fragment StatechartSettings returns StatechartDefinition:
-	(
-		('@RegionSchedule' '=' schedulingOrder=SchedulingOrder)? &
-		('@OrthogonalRegionSchedule' '=' orthogonalRegionSchedulingOrder=OrthogonalRegionSchedulingOrder)? &
-		('@TransitionPriority' '=' transitionPriority=TransitionPriority)? &
-		('@GuardEvaluation' '=' guardEvaluation=GuardEvaluation)? &
-		(	annotations+=ComponentAnnotation |
-			annotations+=StatechartContractAnnotation
-		)*
-	)
+	('@RegionSchedule' '=' schedulingOrder=SchedulingOrder)? &
+	('@OrthogonalRegionSchedule' '=' orthogonalRegionSchedulingOrder=OrthogonalRegionSchedulingOrder)? &
+	('@TransitionPriority' '=' transitionPriority=TransitionPriority)? &
+	('@GuardEvaluation' '=' guardEvaluation=GuardEvaluation)? &
+	(	annotations+=ComponentAnnotation |
+		annotations+=StatechartContractAnnotation
+	)*
 ;
 
 fragment StatechartBody returns StatechartDefinition:
@@ -473,7 +471,7 @@ AbstractSynchronousComponent returns CompositeModel::AbstractSynchronousComposit
 CascadeCompositeComponent returns CompositeModel::CascadeCompositeComponent:
 	annotations+=ComponentAnnotation*
 	(abstract?='abstract')? 'cascade' name=ID
-	ComponentParameters
+	ParameterDeclarationList?
 	ComponentPorts
 	('extends' supertype=[CompositeModel::CascadeCompositeComponent])? '{'
 		SynchronousCompositeContents
@@ -487,7 +485,7 @@ CascadeCompositeComponent returns CompositeModel::CascadeCompositeComponent:
 SynchronousCompositeComponent returns CompositeModel::SynchronousCompositeComponent:
 	annotations+=ComponentAnnotation*
 	(abstract?='abstract')? 'sync' name=ID
-	ComponentParameters
+	ParameterDeclarationList?
 	ComponentPorts
 	('extends' supertype=[CompositeModel::SynchronousCompositeComponent])? '{'
 		SynchronousCompositeContents
@@ -509,7 +507,7 @@ AbstractAsynchronousCompositeComponent returns CompositeModel::AbstractAsynchron
 AsynchronousCompositeComponent returns CompositeModel::AsynchronousCompositeComponent:
 	annotations+=ComponentAnnotation*
 	(abstract?='abstract')? 'async' name=ID
-	ComponentParameters
+	ParameterDeclarationList?
 	ComponentPorts
 	('extends' supertype=[CompositeModel::AsynchronousCompositeComponent])? '{'
 		AsynchronousCompositeContents
@@ -519,7 +517,7 @@ AsynchronousCompositeComponent returns CompositeModel::AsynchronousCompositeComp
 ScheduledAsynchronousCompositeComponent returns CompositeModel::ScheduledAsynchronousCompositeComponent:
 	annotations+=ComponentAnnotation*
 	(abstract?='abstract')? 'scheduled-async' name=ID
-	ComponentParameters
+	ParameterDeclarationList?
 	ComponentPorts
 	('extends' supertype=[CompositeModel::ScheduledAsynchronousCompositeComponent])? '{'
 		AsynchronousCompositeContents
@@ -533,7 +531,7 @@ ScheduledAsynchronousCompositeComponent returns CompositeModel::ScheduledAsynchr
 AsynchronousAdapter returns CompositeModel::AsynchronousAdapter:
 	annotations+=ComponentAnnotation*
 	'adapter' name=ID
-	ComponentParameters
+	ParameterDeclarationList?
 	'of' wrappedComponent=SynchronousComponentInstance
 	ComponentPorts
 	'{'
@@ -546,10 +544,6 @@ AsynchronousAdapter returns CompositeModel::AsynchronousAdapter:
 ;
 
 // Common parts of components
-
-fragment ComponentParameters returns InterfaceModel::Component:
-	('(' ((parameterDeclarations+=ParameterDeclaration) (',' parameterDeclarations+=ParameterDeclaration)*)? ')')?
-;
 
 fragment ComponentPorts returns InterfaceModel::Component:
 	('['
@@ -657,12 +651,6 @@ ComponentInstanceReferenceExpression returns CompositeModel::ComponentInstanceRe
 
 SynchronousComponentInstance returns CompositeModel::SynchronousComponentInstance:
 	'component' name=ID ':' type=[CompositeModel::SynchronousComponent] Arguments?
-;
-
-// Common parts of elements with arguments (e.g., component instances and raise event actions)
-
-fragment Arguments returns ExpressionModel::ArgumentedElement:
-	'(' arguments+=Expression (',' arguments+=Expression)* ')'
 ;
 
 AsynchronousComponentInstance returns CompositeModel::AsynchronousComponentInstance:
@@ -834,7 +822,7 @@ CoordinationStatechartDefinition returns CoordinationStatechartDefinition:
 	'@Coordination'
 	StatechartSettings
 	'statechart' name=ID
-	ComponentParameters
+	ParameterDeclarationList?
 	('[' ((ports+=Port)((',')? ports+=Port)*)? ']')? '{' // No composite ports
 		StatechartBody
 	'}'
