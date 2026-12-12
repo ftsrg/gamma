@@ -29,7 +29,7 @@ analysis {
 	component : Crossroad
 	language : XSTS-UPPAAL
 	file : "Crossroad-XSTS"
-	interaction-coverage
+	state-coverage
 	constraint : {
 		minimum-orchestrating-period : 499 ms
 		maximum-orchestrating-period : 501 ms
@@ -63,6 +63,17 @@ analysis {
 	language : SMV
 	file : "Crossroad-SMV-timed"
 	state-coverage
+}
+
+analysis {
+	component : Crossroad
+	language : TLA+
+	file : "Crossroad-TLC"
+	state-coverage
+	constraint : {
+		minimum-orchestrating-period : 501 ms
+		maximum-orchestrating-period : 501 ms
+	}
 }
 
 verification {
@@ -118,5 +129,23 @@ verification {
 	test-language : java
 	optimize-model : true // Checking model optimization
 	optimize-traces : true // Checking trace optimization
+	serialize-results : false
+}
+
+verification {
+	language : TLC
+	file : "Crossroad-TLC"
+	property-file : ".Crossroad-TLC.gpd"
+	optimize-traces : true
+	test-language : java
+	serialize-results : false
+}
+
+verification {
+	language : Apalache
+	file : "Crossroad-TLC"
+	property-file : ".Crossroad-TLC.gpd"
+	optimize-traces : true
+	test-language : java
 	serialize-results : false
 }
