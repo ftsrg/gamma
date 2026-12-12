@@ -1,0 +1,24 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_1.gcd"
+
+// Abstract subtype of an abstract supertype: adds a port, a parameter, a variable and a region
+@TransitionPriority = order-based
+@RegionSchedule = bottom-up
+abstract statechart _3(j : integer := 10) [
+	port Execute3 : provides Execute3
+] extends _1 {
+	var int3 : integer
+	
+	region counter {
+		initial ICounter
+		state Counting
+	}
+	
+	transition from ICounter to Counting
+	transition from Counting to Counting when Execute.^execute [int3 < j] /
+		int3 := int3 + i;
+		raise Execute3.execute3(int3);
+}

@@ -1,0 +1,23 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+// Concrete asynchronous statechart, which is also extended (by _8)
+@Asynchronous
+@TransitionPriority = order-based
+@RegionSchedule = bottom-up
+statechart _7 capacity (4) (i : integer := 1) [
+	port Execute : requires Execute
+] {
+	var count : integer
+	
+	region main {
+		initial IMain
+		state Off
+		state On
+	}
+	
+	transition from IMain to Off
+	transition from Off to On when Execute.^execute / count := count + i;
+	transition from On to Off when Execute.^execute / raise Execute.result(count);
+}

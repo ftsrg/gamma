@@ -1,0 +1,23 @@
+package supertypes
+
+import "Statechart/_3.gcd"
+
+// Concrete leaf of a three-level hierarchy (_1 <- _3 <- _4) without own ports and parameters:
+// refers to the elements of both of its (direct and indirect) supertypes
+@TransitionPriority = order-based
+@RegionSchedule = bottom-up
+statechart _4 extends _3 {
+	var int4 : integer
+	
+	region observer {
+		initial IObserver
+		state Idle
+		state Seen
+	}
+	
+	transition from IObserver to Idle
+	transition from Idle to Seen when Execute.^execute [in-state(a._2)] /
+		int4 := int3 + int_ + j;
+		raise Execute3.execute3(int4);
+	transition from Seen to Idle when timeout t
+}

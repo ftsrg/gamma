@@ -1,0 +1,18 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_2.gcd"
+
+// Abstract cascade: a parameter used in instance arguments, an instance of a statechart subtype,
+// a binding to a port inherited by the instance type, and an execution list
+abstract cascade Composite_1(k : integer := 1) [
+	port Execute : requires Execute
+	port Execute2 : provides Execute2 // Left unbound: abstract components need not be complete
+] {
+	component producer : _2(k, false, 7) // i and b are inherited from _1, k is declared by _2
+	
+	bind Execute -> producer.Execute // Inherited by _2 from _1
+	
+	execute producer
+}

@@ -1,0 +1,18 @@
+package supertypes
+
+import "Statechart/_10.gcd"
+import "Statechart/_12.gcd"
+import "Composite/Composite_6.gcd"
+
+// Concrete cascade subtype: binds the inherited composite system port to the inherited instance,
+// and connects two own instances with a composite channel (both composite ports contain inherited ports)
+cascade Composite_7 extends Composite_6 {
+	component r : _10(limit) // Inherited parameter as an argument
+	component q : _12
+	
+	composite-bind SystemD -> p.ExecuteD // ExecuteD of _10 contains ExecuteC inherited from _9
+	
+	composite-channel [r.ExecuteD] -o)- [q.In] // In of _12 contains Execute2 and Execute3 inherited from _11
+	
+	execute p, r, q
+}

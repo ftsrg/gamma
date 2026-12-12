@@ -1,0 +1,216 @@
+import "Statechart/_2.gcd"
+import "System/System_2.gcd"
+
+import "Statechart/_4.gcd"
+import "System/System_4.gcd"
+
+import "Statechart/_6.gcd"
+import "System/System_6.gcd"
+
+import "Statechart/_7.gcd"
+import "System/System_7.gcd"
+
+import "Statechart/_8.gcd"
+import "System/System_8.gcd"
+
+import "Statechart/_10.gcd"
+import "System/System_10.gcd"
+
+import "Statechart/_12.gcd"
+import "System/System_12.gcd"
+
+// Abstract statecharts (_1, _3, _5, _9 and _11) cannot be the targets of tasks; their behavior is tested through their concrete subtypes
+
+code {
+	component : _2
+	language : java
+}
+
+code {
+	component : System_2
+	language : java
+}
+
+analysis {
+	component : System_2
+	language : Theta
+	state-coverage
+}
+
+verification {
+	file : "System_2"
+	property-file : ".System_2.gpd"
+	language : Theta
+	back-annotate-to-original : true
+	test-language : java
+	optimize : true
+	serialize-results : false
+}
+
+//
+
+code {
+	component : _4
+	language : java
+}
+
+code {
+	component : System_4
+	language : java
+}
+
+analysis {
+	component : System_4
+	language : Theta
+	state-coverage
+}
+
+verification {
+	file : "System_4"
+	property-file : ".System_4.gpd"
+	language : Theta
+	back-annotate-to-original : true
+	test-language : java
+	optimize : true
+	serialize-results : false
+}
+
+//
+
+code {
+	component : _6
+	language : java
+}
+
+code {
+	component : System_6
+	language : java
+}
+
+analysis {
+	component : System_6
+	language : Theta
+	state-coverage
+}
+
+verification {
+	file : "System_6"
+	property-file : ".System_6.gpd"
+	language : Theta
+	back-annotate-to-original : true
+	test-language : java
+	optimize : true
+	serialize-results : false
+}
+
+//
+
+code {
+	component : _7
+	language : java
+}
+
+code {
+	component : System_7
+	language : java
+}
+
+analysis {
+	component : System_7
+	language : Theta
+	state-coverage
+}
+
+verification {
+	file : "System_7"
+	property-file : ".System_7.gpd"
+	language : Theta
+	back-annotate-to-original : true
+	test-language : java
+	optimize : true
+	serialize-results : false
+}
+
+//
+
+code {
+	component : _8
+	language : java
+}
+
+code {
+	component : System_8
+	language : java
+}
+
+analysis {
+	component : System_8
+	language : Theta
+	state-coverage
+}
+
+verification {
+	file : "System_8"
+	property-file : ".System_8.gpd"
+	language : Theta
+	back-annotate-to-original : true
+	test-language : java
+	optimize : true
+	serialize-results : false
+}
+
+//
+
+code {
+	component : _10
+	language : java
+}
+
+code {
+	component : System_10
+	language : java
+}
+
+analysis {
+	component : System_10
+	language : Theta
+	state-coverage
+}
+
+verification {
+	file : "System_10"
+	property-file : ".System_10.gpd"
+	language : Theta
+	back-annotate-to-original : true
+	test-language : java
+	optimize : true
+	serialize-results : false
+}
+
+//
+
+code {
+	component : _12
+	language : java
+}
+
+code {
+	component : System_12
+	language : java
+}
+
+analysis {
+	component : System_12
+	language : Theta
+	state-coverage
+}
+
+verification {
+	file : "System_12"
+	property-file : ".System_12.gpd"
+	language : Theta
+	back-annotate-to-original : true
+	test-language : java
+	optimize : true
+	serialize-results : false
+}

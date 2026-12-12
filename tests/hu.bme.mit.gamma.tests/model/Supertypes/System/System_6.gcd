@@ -1,0 +1,14 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_6.gcd"
+
+cascade System_6 [
+	port Execute : requires Execute
+] {
+	component c : _6(10) // i is inherited from _5, b takes its default value
+	
+	bind Execute -> c.Execute // Inherited from _5
+	
+}

@@ -1,0 +1,24 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_11.gcd"
+
+// Concrete consumer: an own port and a composite port mixing own and inherited ports
+// (matching the composite port ExecuteD of _10 in a composite channel)
+@TransitionPriority = order-based
+@RegionSchedule = bottom-up
+statechart _12 [
+	port Execute : provides Execute
+	composite-port In of Execute, Execute2, Execute3
+] extends _11 {
+	region reporter {
+		initial IReporter
+		state Quiet
+		state Reported
+	}
+	
+	transition from IReporter to Quiet
+	transition from Quiet to Reported when Execute.result [received > 2] / raise Execute.^execute;
+	transition from Reported to Quiet when cycle
+}

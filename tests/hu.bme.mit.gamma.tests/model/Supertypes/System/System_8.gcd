@@ -1,0 +1,16 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_8.gcd"
+
+scheduled-async System_8 [
+	port Execute : requires Execute
+	port Execute2 : provides Execute2
+] {
+	component c : _8(3) // i is inherited from _7
+	
+	bind Execute -> c.Execute // Inherited from _7
+	bind Execute2 -> c.Execute2
+	
+}

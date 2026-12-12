@@ -1,0 +1,15 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_9.gcd"
+
+// Minimal subtype adding only ports and a transition: an own composite port containing the inherited one,
+// and an additional branch of the inherited choice node
+@TransitionPriority = order-based
+statechart _10 [
+	port Execute3 : provides Execute3
+	composite-port ExecuteD of ExecuteC, Execute3
+] extends _9 {
+	transition from Decide to Low [count < 0] / raise Execute3.execute3(count);
+}

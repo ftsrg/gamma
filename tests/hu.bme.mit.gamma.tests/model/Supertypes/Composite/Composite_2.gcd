@@ -1,0 +1,25 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_12.gcd"
+import "Composite/Composite_1.gcd"
+
+// Concrete cascade subtype: binds the inherited system port, connects the inherited instance to an own instance,
+// and declares a complete execution list (with the inherited instance) replacing the inherited one
+cascade Composite_2 [
+	port Execute3 : provides Execute3
+	port Consumer : provides Execute
+] extends Composite_1 {
+	component consumer : _12
+	
+	bind Execute2 -> producer.Execute2 // Inherited system port, inherited instance
+	bind Execute3 -> producer.Execute3
+	bind Consumer -> consumer.Execute
+	
+	// Broadcast ports can be bound and connected at the same time
+	channel [producer.Execute2] -o)- [consumer.Execute2] // Port of consumer inherited from _11
+	channel [producer.Execute3] -o)- [consumer.Execute3]
+	
+	execute producer, consumer
+}

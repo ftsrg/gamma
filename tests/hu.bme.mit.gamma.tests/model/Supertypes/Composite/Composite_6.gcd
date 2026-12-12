@@ -1,0 +1,17 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_10.gcd"
+
+// Abstract cascade with a composite system port, which is bound only by the subtype
+abstract cascade Composite_6(limit : integer := 3) [
+	port Execute : requires Execute
+	port Execute2 : provides Execute2
+	port Execute3 : provides Execute3
+	composite-port SystemD of Execute, Execute2, Execute3
+] {
+	component p : _10(limit) // limit is inherited by _10 from _9
+	
+	execute p
+}

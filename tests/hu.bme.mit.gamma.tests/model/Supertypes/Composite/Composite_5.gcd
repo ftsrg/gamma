@@ -1,0 +1,12 @@
+package supertypes
+
+import "Composite/Composite_4.gcd"
+
+// Concrete leaf without own ports and instances: binds the system ports inherited from Composite_3
+// to the instance inherited from Composite_3, and connects the instances inherited from both supertypes
+sync Composite_5 extends Composite_4 {
+	bind Execute2 -> a.Execute2 // Also in the channel inherited from Composite_4 (broadcast port)
+	bind Execute3 -> a.Execute3 // Inherited by _4 from _3
+	
+	channel [a.Execute3] -o)- [b.Execute3]
+}

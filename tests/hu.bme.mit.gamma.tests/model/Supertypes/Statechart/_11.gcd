@@ -1,0 +1,23 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+// Abstract consumer of the events produced by the other statecharts (used in the composite models)
+@TransitionPriority = order-based
+@RegionSchedule = bottom-up
+abstract statechart _11 [
+	port Execute2 : requires Execute2
+	port Execute3 : requires Execute3
+] {
+	var received : integer
+	var last : integer
+	
+	region main {
+		initial IMain
+		state Listening
+	}
+	
+	transition from IMain to Listening
+	transition from Listening to Listening when Execute2.execute2 / received := received + 1;
+	transition from Listening to Listening when Execute3.execute3 / last := Execute3.execute3::value;
+}

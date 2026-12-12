@@ -1,0 +1,20 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_7.gcd"
+import "Composite/Composite_8.gcd"
+
+// Concrete scheduled asynchronous subtype: an own instance of the (concrete) supertype of the inherited instance,
+// and a complete execution list replacing the inherited one
+scheduled-async Composite_9 [
+	port Execute2 : provides Execute2
+	port ExecuteSecond : requires Execute
+] extends Composite_8 {
+	component second : _7(2)
+	
+	bind Execute2 -> first.Execute2 // Inherited instance
+	bind ExecuteSecond -> second.Execute
+	
+	execute first, second
+}

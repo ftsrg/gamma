@@ -1,0 +1,29 @@
+package supertypes
+
+import "Statechart/_5.gcd"
+
+// Concrete subtype calling the inherited functions (with and without arguments) next to an own function
+@TransitionPriority = order-based
+@RegionSchedule = bottom-up
+statechart _6 extends _5 {
+	region worker {
+		initial IWorker
+		state _1
+		state _2
+	}
+	
+	transition from IWorker to _1
+	transition from _1 to _2 when Execute.^execute /
+		int_ := int_ + i;
+		increment(int_);
+		increment();
+		bool_ := bool_ xor b;
+		bool2 := _and(bool_);
+		useRecord();
+		raise Execute.result;
+	transition from _2 to _1 when Execute.^execute /
+		bool2 := square(int2) > H;
+		raise Execute.result(int2);
+	
+	lambda square(a : integer) : integer := a * a
+}

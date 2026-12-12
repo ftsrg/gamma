@@ -1,0 +1,144 @@
+import "Composite/Composite_2.gcd"
+import "Composite/Composite_5.gcd"
+import "Composite/Composite_7.gcd"
+import "Composite/Composite_9.gcd"
+import "Composite/Composite_10.gcd"
+import "Composite/Composite_11.gcd"
+
+// Abstract composites (Composite_1, Composite_3, Composite_4, Composite_6 and Composite_8) cannot be the targets of tasks
+
+code {
+	component : Composite_2
+	language : java
+}
+
+analysis {
+	component : Composite_2
+	language : Theta
+	state-coverage
+}
+
+verification {
+	file : "Composite_2"
+	property-file : ".Composite_2.gpd"
+	language : Theta
+	back-annotate-to-original : true
+	test-language : java
+	optimize : true
+	serialize-results : false
+}
+
+//
+
+code {
+	component : Composite_5
+	language : java
+}
+
+analysis {
+	component : Composite_5
+	language : Theta
+	state-coverage
+}
+
+verification {
+	file : "Composite_5"
+	property-file : ".Composite_5.gpd"
+	language : Theta
+	back-annotate-to-original : true
+	test-language : java
+	optimize : true
+	serialize-results : false
+}
+
+//
+
+code {
+	component : Composite_7
+	language : java
+}
+
+analysis {
+	component : Composite_7
+	language : Theta
+	state-coverage
+}
+
+verification {
+	file : "Composite_7"
+	property-file : ".Composite_7.gpd"
+	language : Theta
+	back-annotate-to-original : true
+	test-language : java
+	optimize : true
+	serialize-results : false
+}
+
+//
+
+code {
+	component : Composite_9
+	language : java
+}
+
+analysis {
+	component : Composite_9
+	language : Theta
+	state-coverage
+}
+
+verification {
+	file : "Composite_9"
+	property-file : ".Composite_9.gpd"
+	language : Theta
+	back-annotate-to-original : true
+	test-language : java
+	optimize : true
+	serialize-results : false
+}
+
+//
+
+code {
+	component : Composite_10
+	language : java
+}
+
+analysis {
+	component : Composite_10
+	language : Theta
+	state-coverage
+}
+
+verification {
+	file : "Composite_10"
+	property-file : ".Composite_10.gpd"
+	language : Theta
+	back-annotate-to-original : true
+	test-language : java
+	optimize : true
+	serialize-results : false
+}
+
+//
+
+code {
+	component : Composite_11
+	language : java
+}
+
+analysis {
+	component : Composite_11
+	language : Theta
+	state-coverage
+}
+
+verification {
+	file : "Composite_11"
+	property-file : ".Composite_11.gpd"
+	language : Theta
+	back-annotate-to-original : true
+	test-language : java
+	optimize : true
+	serialize-results : false
+}

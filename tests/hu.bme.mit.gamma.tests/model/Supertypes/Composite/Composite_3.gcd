@@ -1,0 +1,16 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_4.gcd"
+
+// Abstract synchronous composite, the root of a three-level hierarchy (Composite_3 <- Composite_4 <- Composite_5)
+abstract sync Composite_3 [
+	port Execute : requires Execute
+	port Execute2 : provides Execute2
+	port Execute3 : provides Execute3
+] {
+	component a : _4(2) // Instance of the leaf of a three-level statechart hierarchy
+	
+	bind Execute -> a.Execute // Inherited by _4 from _1
+}

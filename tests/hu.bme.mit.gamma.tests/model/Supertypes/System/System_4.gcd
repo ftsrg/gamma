@@ -1,0 +1,18 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_4.gcd"
+
+cascade System_4 [
+	port Execute : requires Execute
+	port Execute2 : provides Execute2
+	port Execute3 : provides Execute3
+] {
+	component c : _4(2) // i is inherited from _1; b (_1) and j (_3) take their default values
+	
+	bind Execute -> c.Execute // Inherited from _1
+	bind Execute2 -> c.Execute2 // Inherited from _1
+	bind Execute3 -> c.Execute3 // Inherited from _3
+	
+}

@@ -1,0 +1,29 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_1.gcd"
+
+// Concrete subtype: a new orthogonal region using the inherited timeout, variables, parameters and ports,
+// and a new transition between inherited states that refers to an own state
+@TransitionPriority = order-based
+@RegionSchedule = bottom-up
+statechart _2(k : integer := 5) [
+	port Execute3 : provides Execute3
+] extends _1 {
+	var int2 : integer
+	
+	region side {
+		initial ISide
+		state Waiting
+		state Done
+	}
+	
+	transition from ISide to Waiting
+	transition from Waiting to Done when timeout t /
+		int2 := int_ + k;
+		raise Execute3.execute3(int2);
+	transition from _2 to _1 when Execute.^execute [in-state(side.Done) and bool_] /
+		int_ := int_ - i;
+		raise Execute2.execute2;
+}

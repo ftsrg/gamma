@@ -1,0 +1,18 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_7.gcd"
+
+// Asynchronous subtype of a concrete supertype: repeats the inherited settings and capacity,
+// and adds a (deterministic) transition to an inherited state
+@Asynchronous
+@TransitionPriority = order-based
+@RegionSchedule = bottom-up
+statechart _8 capacity (4) [
+	port Execute2 : provides Execute2
+] extends _7 {
+	transition from On to Off when cycle [count > 10] /
+		count := 0;
+		raise Execute2.execute2;
+}

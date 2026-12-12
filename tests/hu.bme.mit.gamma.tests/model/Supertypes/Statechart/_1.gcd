@@ -1,0 +1,36 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+// Abstract base: ports, parameters (with and without default values), variables, a timeout and hierarchical states
+@TransitionPriority = order-based
+@RegionSchedule = bottom-up
+abstract statechart _1(i : integer, b : boolean := true) [
+	port Execute : requires Execute
+	port Execute2 : provides Execute2
+] {
+	var int_ : integer
+	var bool_ : boolean
+	timeout t
+	
+	region main {
+		initial IMain
+		state _0 {
+			region a {
+				initial IA
+				state _1 {
+					entry / set t := 1 s;
+				}
+				state _2
+			}
+		}
+	}
+	
+	transition from IMain to _0
+	transition from IA to _1
+	transition from _1 to _2 when Execute.^execute /
+		int_ := int_ + i;
+		bool_ := bool_ xor b;
+		raise Execute2.execute2;
+		raise Execute.result(int_);
+}

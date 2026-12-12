@@ -1,0 +1,11 @@
+package supertypes
+
+import "Statechart/_12.gcd"
+import "Composite/Composite_3.gcd"
+
+// Abstract subtype of an abstract composite: an own instance and a channel to an inherited instance
+abstract sync Composite_4 extends Composite_3 {
+	component b : _12
+	
+	channel [a.Execute2] -o)- [b.Execute2]
+}

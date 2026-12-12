@@ -1,0 +1,35 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+const H : integer := 100
+
+// Abstract base declaring functions with default arguments (used only by its subtype)
+@TransitionPriority = order-based
+@RegionSchedule = bottom-up
+abstract statechart _5(i : integer := -50, b : boolean := true) [
+	port Execute : requires Execute
+] {
+	var int_ : integer
+	var int2 : integer
+	var bool_ : boolean
+	var bool2 : boolean
+	
+	region main {
+		initial IMain
+		state _0
+	}
+	
+	transition from IMain to _0
+	
+	procedure increment(a : integer := -1000, b : integer := 100 * H + int_) : void {
+		int2 := int_ + a + b;
+	}
+	
+	lambda _and(a : boolean := false, b : boolean := true) : boolean := bool_ and a or b
+	
+	procedure useRecord(r : Record := #Record{ int_ := 19,  bool_ := true }) : void {
+		int2 := r.int_ + int2;
+		bool2 := r.bool_ xor bool2;
+	}
+}
