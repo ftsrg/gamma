@@ -36,10 +36,8 @@ import hu.bme.mit.gamma.statechart.util.StatechartUtil
 import hu.bme.mit.gamma.util.GammaEcoreUtil
 import hu.bme.mit.gamma.util.JavaUtil
 import java.util.Collection
-import java.util.Map
 import org.eclipse.emf.ecore.EObject
 
-import static com.google.common.base.Preconditions.checkNotNull
 import static com.google.common.base.Preconditions.checkState
 
 import static extension hu.bme.mit.gamma.statechart.derivedfeatures.StatechartModelDerivedFeatures.*
@@ -71,16 +69,12 @@ class ModelUnfolder {
 			it.name = it.name + "View"
 			it.annotations += createUnfoldedPackageAnnotation // Denoting that the package is unfolded
 		]
-		val originalComponent = gammaPackage.firstComponent
 		// Clearing other components to prevent potential duplication of components
 		val topComponent = clonedPackage.topComponentClearAdditionalComponents
 		
-		val trace = new Trace(clonedPackage, topComponent)
-		
-		topComponent.copyComponents(clonedPackage, trace)
+		topComponent.copyComponents(clonedPackage)
 		topComponent.renameInstances
 		topComponent.validateInstanceNames
-		originalComponent.traceComponentInstances(topComponent, trace)
 		
 		// Cloning and adding declarations from the original package
 		clonedPackage.addDeclarations(gammaPackage)
@@ -90,21 +84,19 @@ class ModelUnfolder {
 		clonedPackage.constantDeclarations.resolveNameCollisions
 		clonedPackage.functionDeclarations.resolveNameCollisions
 		
-		// Reset top component if the original one is replaces (async statechart)
-		trace.topComponent = clonedPackage.firstComponent
-		
-		// The created package, and the top component are returned
-		return trace
+		// The created package and the top component are returned (the top component is not
+		// necessarily the original one, as asynchronous statecharts are replaced by adapters)
+		return new Trace(clonedPackage, clonedPackage.firstComponent)
 	}
 	
-	private dispatch def void copyComponents(Component component, Package gammaPackage, Trace trace) {
+	private dispatch def void copyComponents(Component component, Package gammaPackage) {
 		// Simple statecharts are already cloned
 		component.compositePorts.removeAll
 		component.removeAnnotations // To prevent importing unnecessary resources into the resource set
 	}
 	
 	private dispatch def void copyComponents(AbstractSynchronousCompositeComponent component,
-			Package gammaPackage, Trace trace) {
+			Package gammaPackage) {
 		component.unfoldCompositePortBindings
 		component.unfoldCompositeChannels
 		component.compositePorts.removeAll
@@ -126,15 +118,13 @@ class ModelUnfolder {
 			// Changing the requiredPort references of Channels
 			fixChannelRequiredPorts(component, instance)
 			if (clonedComponent instanceof AbstractSynchronousCompositeComponent) {
-				clonedComponent.copyComponents(gammaPackage, trace) // Cloning the contained CompositeSystems recursively
+				clonedComponent.copyComponents(gammaPackage) // Cloning the contained CompositeSystems recursively
 			}
-			// Tracing
-			type.traceComponentInstances(clonedComponent, trace)
 		}
 	}
 	
 	private dispatch def void copyComponents(AbstractAsynchronousCompositeComponent component,
-			Package gammaPackage, Trace trace) {
+			Package gammaPackage) {
 		component.unfoldCompositePortBindings
 		component.unfoldCompositeChannels
 		component.compositePorts.removeAll
@@ -150,10 +140,8 @@ class ModelUnfolder {
 			// Declarations must be copied AFTER moving component instances to enable reference changes
 			gammaPackage.addDeclarations(clonedPackage)
 			
-			clonedComponent.copyComponents(gammaPackage, trace) // Cloning the contained CompositeSystems recursively
+			clonedComponent.copyComponents(gammaPackage) // Cloning the contained CompositeSystems recursively
 			
-			// Tracing
-			type.traceComponentInstances(clonedComponent, trace)
 			// Changing the port binding
 			fixPortBindings(component, instance)
 			// Changing the providedPort references of Channels
@@ -163,8 +151,7 @@ class ModelUnfolder {
 		}
 	}
 	
-	private dispatch def void copyComponents(AsynchronousAdapter component, Package gammaPackage,
-			Trace trace) {
+	private dispatch def void copyComponents(AsynchronousAdapter component, Package gammaPackage) {
 		component.compositePorts.removeAll
 		val type = component.wrappedComponent.type
 		val clonedPackage = type.containingPackage.clone
@@ -178,14 +165,12 @@ class ModelUnfolder {
 		component.fixControlEvents // Fixing control events
 		component.fixMessageQueueEvents // Fixing the message queue event references 
 		if (clonedComponent instanceof AbstractSynchronousCompositeComponent) {				
-			clonedComponent.copyComponents(gammaPackage, trace) // Cloning the contained CompositeSystems recursively
+			clonedComponent.copyComponents(gammaPackage) // Cloning the contained CompositeSystems recursively
 		}
-		// Tracing
-		type.traceComponentInstances(clonedComponent, trace)
 	}
 	
 	private dispatch def void copyComponents(AsynchronousStatechartDefinition component,
-			Package gammaPackage, Trace trace) {
+			Package gammaPackage) {
 		component.compositePorts.removeAll
 		val clonedPackage = component.containingPackage.clone
 		val clonedComponent = clonedPackage.components
@@ -208,7 +193,6 @@ class ModelUnfolder {
 		gammaPackage.components += adapter
 		gammaPackage.components += synchronousStatechart
 		gammaPackage.addDeclarations(clonedPackage)
-		// No tracing as it handles only instances
 	}
 	
 	protected def void removeAnnotations(Component component) {
@@ -481,30 +465,6 @@ class ModelUnfolder {
 		// No interface and type declarations as their cloning causes a lot of trouble
 	}
 	
-	private def dispatch traceComponentInstances(StatechartDefinition oldComponent,
-			StatechartDefinition newComponent, Trace trace) {
-		// No op
-	}
-	
-	private def dispatch traceComponentInstances(AbstractSynchronousCompositeComponent oldComponent,
-			AbstractSynchronousCompositeComponent newComponent, Trace trace) {
-		for (var i = 0; i < oldComponent.components.size; i++) {
-			trace.put(oldComponent.components.get(i), newComponent.components.get(i))
-		}
-	}
-	
-	private def dispatch traceComponentInstances(AbstractAsynchronousCompositeComponent oldComponent,
-			AbstractAsynchronousCompositeComponent newComponent, Trace trace) {
-		for (var i = 0; i < oldComponent.components.size; i++) {
-			trace.put(oldComponent.components.get(i), newComponent.components.get(i))
-		}
-	}
-	
-	private def dispatch traceComponentInstances(AsynchronousAdapter oldComponent,
-			AsynchronousAdapter newComponent, Trace trace) {
-		trace.put(oldComponent.wrappedComponent, newComponent.wrappedComponent)
-	}
-	
 	private def resolveNameCollisions(Collection<? extends Declaration> declarations) {
 		var id = 0
 		for (declaration : declarations) {
@@ -516,10 +476,8 @@ class ModelUnfolder {
 	
 	static class Trace {
 		//
-		Package _package
-		Component topComponent
-		
-		Map<ComponentInstance, ComponentInstance> componentInstanceMappings = newHashMap
+		final Package _package
+		final Component topComponent
 		
 		new(Package _package, Component topComponent) {
 			this._package = _package
@@ -532,22 +490,6 @@ class ModelUnfolder {
 		
 		def getTopComponent() {
 			return topComponent
-		}
-		
-		def put(ComponentInstance oldInstance, ComponentInstance newInstance) {
-			checkNotNull(oldInstance)
-			checkNotNull(newInstance)
-			return componentInstanceMappings.put(oldInstance, newInstance)
-		}
-	
-		def isMapped(ComponentInstance instance) {
-			checkNotNull(instance)
-			return componentInstanceMappings.containsKey(instance)
-		}
-	
-		def get(ComponentInstance instance) {
-			checkNotNull(instance)
-			return componentInstanceMappings.get(instance)
 		}
 		
 	}
