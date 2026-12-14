@@ -13,15 +13,19 @@ package hu.bme.mit.gamma.ui.taskhandler;
 import static com.google.common.base.Preconditions.checkArgument;
 
 import java.io.File;
+import java.util.AbstractMap.SimpleEntry;
 import java.util.List;
+import java.util.Map.Entry;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.ecore.resource.ResourceSet;
 import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl;
+import org.eclipse.emf.ecore.util.EcoreUtil;
 
 import hu.bme.mit.gamma.codegeneration.java.GlueCodeGenerator;
+import hu.bme.mit.gamma.codegeneration.java.util.ComponentSupertypes;
 import hu.bme.mit.gamma.genmodel.model.AnalysisLanguage;
 import hu.bme.mit.gamma.genmodel.model.AnalysisModelTransformation;
 import hu.bme.mit.gamma.genmodel.model.CodeGeneration;
@@ -34,6 +38,7 @@ import hu.bme.mit.gamma.statechart.derivedfeatures.StatechartModelDerivedFeature
 import hu.bme.mit.gamma.statechart.interface_.Component;
 import hu.bme.mit.gamma.statechart.lowlevel.transformation.commandhandler.CommandHandler;
 import hu.bme.mit.gamma.statechart.statechart.StatechartDefinition;
+import hu.bme.mit.gamma.transformation.util.preprocessor.SupertypeUnfolder;
 import hu.bme.mit.gamma.xsts.codegeneration.c.CodeBuilder;
 import hu.bme.mit.gamma.xsts.codegeneration.c.HavocBuilder;
 import hu.bme.mit.gamma.xsts.codegeneration.c.IStatechartCode;
@@ -109,6 +114,8 @@ public class CodeGenerationHandler extends TaskHandler {
 		File projectFile = ecoreUtil.getProjectFile(locationUri);
 		URI root = URI.createFileURI(projectFile.toString());
 		
+		/* the code is generated from the flattened component in the case of component inheritance */
+		final Component flattenedComponent = getFlattenedComponent(component).getKey();
 		/* define the platform and function pointers */
 		final boolean pointers = true;
 		final SupportedPlatforms platform = SupportedPlatforms.UNIX;
@@ -116,9 +123,9 @@ public class CodeGenerationHandler extends TaskHandler {
 		try {
 			/* define what to generate */
 			List<IStatechartCode> generate = List.of(
-				new CodeBuilder(component, xSts),
-				new WrapperBuilder(component, xSts, pointers),
-				new HavocBuilder(component, xSts)
+				new CodeBuilder(flattenedComponent, xSts),
+				new WrapperBuilder(flattenedComponent, xSts, pointers),
+				new HavocBuilder(flattenedComponent, xSts)
 			);
 			
 			/* build c code */
@@ -152,8 +159,10 @@ public class CodeGenerationHandler extends TaskHandler {
 				resourceFile = fileUtil.getFile(file);
 			}
 			String parent = resourceFile.getParent();
-			singleStatechartCommandHandler.run(statechart, parent,
-					targetFolderUri, packageName.getFirst());
+			// Code is generated from the flattened statechart in the case of component inheritance
+			Entry<Component, ComponentSupertypes> flattenedStatechart = getFlattenedComponent(statechart);
+			singleStatechartCommandHandler.run((StatechartDefinition) flattenedStatechart.getKey(), parent,
+					targetFolderUri, packageName.getFirst(), flattenedStatechart.getValue());
 		}
 		else {
 			logger.info("Starting composite component code generation: " + componentName);
@@ -161,14 +170,36 @@ public class CodeGenerationHandler extends TaskHandler {
 			Resource resource = component.eResource();
 			URI uri = resource.getURI();
 			codeGenerationResourceSet.getResource(uri, true);
-			loadStatechartTraces(codeGenerationResourceSet, component);
+			Component loadedComponent = (Component) codeGenerationResourceSet.getEObject(
+					EcoreUtil.getURI(component), true);
+			// Flattening the component inheritance in the models loaded for code generation (resolving everything)
+			SupertypeUnfolder.Trace supertypeTrace = new SupertypeUnfolder().unfold(codeGenerationResourceSet);
+			ComponentSupertypes componentSupertypes = new ComponentSupertypes(supertypeTrace.getDirectSupertypes());
+			loadStatechartTraces(codeGenerationResourceSet, loadedComponent);
 			// The presence of the top level component and statechart traces are sufficient in the resource set
 			// Contained composite components are automatically resolved by VIATRA
 			GlueCodeGenerator generator = new GlueCodeGenerator(codeGenerationResourceSet,
-					packageName.getFirst(), targetFolderUri);
+					packageName.getFirst(), targetFolderUri, componentSupertypes);
 			generator.execute();
 			generator.dispose();
 		}
+	}
+	
+	/**
+	 * Returns the flattened (see SupertypeUnfolder) copy of the given component, loaded into a new resource set
+	 * only for code generation, and the original supertypes of the flattened components; or the given component
+	 * itself, if it has no supertype.
+	 */
+	private Entry<Component, ComponentSupertypes> getFlattenedComponent(Component component) {
+		if (!StatechartModelDerivedFeatures.hasSupertype(component)) {
+			return new SimpleEntry<Component, ComponentSupertypes>(component, ComponentSupertypes.NONE);
+		}
+		ResourceSet resourceSet = new ResourceSetImpl();
+		resourceSet.getResource(component.eResource().getURI(), true);
+		Component loadedComponent = (Component) resourceSet.getEObject(EcoreUtil.getURI(component), true);
+		SupertypeUnfolder.Trace supertypeTrace = new SupertypeUnfolder().unfold(resourceSet);
+		return new SimpleEntry<Component, ComponentSupertypes>(loadedComponent,
+				new ComponentSupertypes(supertypeTrace.getDirectSupertypes()));
 	}
 	
 	private void setCodeGeneration(CodeGeneration codeGeneration, String packageName) {

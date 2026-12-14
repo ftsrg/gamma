@@ -53,8 +53,12 @@ class AnalysisModelPreprocessor {
 			String targetFolderUri, String fileName, boolean optimize) {
 		val fileNameExtensionless = fileName.extensionlessName
 		
+		// Unfolding (flattening) the component inheritance in copies of the models (if there are supertypes)
+		val supertypeUnfolder = new SupertypeUnfolder
+		val supertypeUnfoldedPackage = supertypeUnfolder.unfoldCopy(gammaPackage)
+		
 		// Unfolding the given system
-		val modelUnfolder = new ModelUnfolder(gammaPackage)
+		val modelUnfolder = new ModelUnfolder(supertypeUnfoldedPackage)
 		val trace = modelUnfolder.unfold
 		var _package = trace.package
 		val component = trace.topComponent

@@ -29,7 +29,10 @@ import java.util.Set
 import org.eclipse.emf.ecore.EClass
 import org.eclipse.emf.ecore.EObject
 import org.eclipse.emf.ecore.EReference
+import org.eclipse.emf.ecore.resource.ResourceSet
+import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl
 import org.eclipse.emf.ecore.util.EcoreUtil
+import org.eclipse.emf.ecore.xmi.impl.XMIResourceImpl
 
 import static com.google.common.base.Preconditions.checkNotNull
 import static com.google.common.base.Preconditions.checkState
@@ -111,8 +114,84 @@ class SupertypeUnfolder {
 		return trace
 	}
 
+	/**
+	 * Unfolds the components of all the packages in the given resource set in place, after resolving all the
+	 * references, e.g., in a resource set loaded only for code generation.
+	 */
+	def unfold(ResourceSet resourceSet) {
+		EcoreUtil.resolveAll(resourceSet)
+		val components = resourceSet.resources.flatMap[it.contents].filter(Package)
+				.flatMap[it.components].toList
+		return components.unfold
+	}
+	
 	def getTrace() {
 		return trace
+	}
+	
+	// Unfolding copies of the models
+	
+	/**
+	 * Unfolds copies of the given package and the packages of the components it (transitively) depends on via
+	 * component instances and supertypes, leaving the original models intact.
+	 * <p>
+	 * The copies are placed into resources (of a new resource set) with the URIs of the original resources, so
+	 * references to their elements that are not unfolded, e.g., type declarations, are serialized as references
+	 * to the original models.
+	 * 
+	 * @return the copy of the given package, or the given package itself if no component in its hierarchy has
+	 * a supertype (in which case nothing is copied)
+	 */
+	def Package unfoldCopy(Package gammaPackage) {
+		val packages = gammaPackage.componentHierarchyPackages
+		if (packages.forall[it.components.forall[!it.hasSupertype]]) {
+			return gammaPackage
+		}
+		val copier = new EcoreUtil.Copier
+		val copies = copier.copyAll(packages)
+		copier.copyReferences // References between the copied packages are retargeted to the copies
+		val resourceSet = new ResourceSetImpl
+		for (original : packages) {
+			val resource = original.eResource
+			if (resource !== null) {
+				val copyResource = new XMIResourceImpl(resource.URI)
+				resourceSet.resources += copyResource
+				copyResource.contents += copier.get(original)
+			}
+		}
+		copies.flatMap[it.components].toList.unfold
+		return copier.get(gammaPackage) as Package
+	}
+	
+	/**
+	 * Returns the given package and the packages of the components the components of the given package
+	 * (transitively) depend on via component instances and supertypes.
+	 */
+	protected def Set<Package> getComponentHierarchyPackages(Package gammaPackage) {
+		val packages = <Package>newLinkedHashSet(gammaPackage)
+		val visitedComponents = <Component>newHashSet
+		val components = <Component>newLinkedList
+		components += gammaPackage.components
+		while (!components.empty) {
+			val component = components.removeFirst
+			if (visitedComponents.add(component)) {
+				val dependencies = <Component>newArrayList
+				dependencies += component.supertypes
+				try {
+					dependencies += component.containedComponents.map[it.typeOrNull].filterNull
+				} catch (IllegalArgumentException e) {
+					// Not known component kind
+				}
+				for (dependency : dependencies) {
+					val dependencyPackage = dependency.containingPackage
+					if (dependencyPackage !== null) {
+						packages += dependencyPackage
+					}
+					components += dependency
+				}
+			}
+		}
+		return packages
 	}
 
 	// Copying the inherited elements
@@ -382,6 +461,17 @@ class SupertypeUnfolder {
 			return originalSupertypes.get(subtype)
 		}
 
+		/**
+		 * Returns the original direct supertypes of the unfolded subtypes.
+		 */
+		def Map<Component, Component> getDirectSupertypes() {
+			val directSupertypes = <Component, Component>newLinkedHashMap
+			for (subtype : originalSupertypes.keySet) {
+				directSupertypes += subtype -> originalSupertypes.get(subtype).head
+			}
+			return directSupertypes
+		}
+		
 		/**
 		 * Returns the mapping of the (directly and indirectly contained) inherited elements to their copies
 		 * in the given unfolded subtype.

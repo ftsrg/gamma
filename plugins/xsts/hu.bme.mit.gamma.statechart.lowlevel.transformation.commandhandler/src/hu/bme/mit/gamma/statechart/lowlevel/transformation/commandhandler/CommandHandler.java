@@ -10,6 +10,7 @@
  ********************************************************************************/
 package hu.bme.mit.gamma.statechart.lowlevel.transformation.commandhandler;
 
+import hu.bme.mit.gamma.codegeneration.java.util.ComponentSupertypes;
 import java.io.File;
 import java.util.Map.Entry;
 import java.util.logging.Logger;
@@ -87,6 +88,15 @@ public class CommandHandler extends AbstractHandler {
 
 	public void run(StatechartDefinition gammaStatechart, String modelFolderUri,
 				String targetFolderUri, String basePackageName) {
+		run(gammaStatechart, modelFolderUri, targetFolderUri, basePackageName, ComponentSupertypes.NONE);
+	}
+	
+	/**
+	 * The statechart must be flattened (see SupertypeUnfolder), and its original supertypes are given by the
+	 * component supertypes: the generated interface of the statechart extends those of its supertypes.
+	 */
+	public void run(StatechartDefinition gammaStatechart, String modelFolderUri,
+				String targetFolderUri, String basePackageName, ComponentSupertypes componentSupertypes) {
 		modelFolderUri = URI.decode(modelFolderUri);
 		targetFolderUri = URI.decode(targetFolderUri);
 		
@@ -147,7 +157,7 @@ public class CommandHandler extends AbstractHandler {
 		
 		logger.info("Starting xSTS Java code generation");
 		StatechartToJavaCodeGenerator codeGenerator = new StatechartToJavaCodeGenerator(
-			targetFolderUri, basePackageName, gammaStatechart, xSts, javaActionSerializer);
+			targetFolderUri, basePackageName, gammaStatechart, xSts, javaActionSerializer, componentSupertypes);
 		codeGenerator.execute();
 		logger.info("The xSTS transformation has been finished");
 	}

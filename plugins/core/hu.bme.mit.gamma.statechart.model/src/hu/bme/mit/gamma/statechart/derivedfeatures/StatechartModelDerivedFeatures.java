@@ -1098,10 +1098,19 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 		return getAllSimpleInstanceReferences(type);
 	}
 	
+	/**
+	 * Returns the instances of the given composite component, including the inherited ones (used for
+	 * traversing original, not unfolded models, e.g., in back-annotation).
+	 */
+	@SuppressWarnings("unchecked")
+	private static <T extends ComponentInstance> List<T> getComponentsWithInherited(CompositeComponent composite) {
+		return (List<T>) getInstancesWithInherited(composite);
+	}
+	
 	public static List<ComponentInstanceReferenceExpression> getAllSimpleInstanceReferences(Component component) {
 		List<ComponentInstanceReferenceExpression> instanceReferences = new ArrayList<ComponentInstanceReferenceExpression>();
 		if (component instanceof AbstractAsynchronousCompositeComponent asynchronousCompositeComponent) {
-			for (AsynchronousComponentInstance instance : asynchronousCompositeComponent.getComponents()) {
+			for (AsynchronousComponentInstance instance : StatechartModelDerivedFeatures.<AsynchronousComponentInstance>getComponentsWithInherited(asynchronousCompositeComponent)) {
 				if (isStatechart(instance)) {
 					ComponentInstanceReferenceExpression instanceReference =
 							statechartUtil.createInstanceReference(instance);
@@ -1127,7 +1136,7 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 			}
 		}
 		else if (component instanceof AbstractSynchronousCompositeComponent synchronousCompositeComponent) {
-			for (SynchronousComponentInstance instance : synchronousCompositeComponent.getComponents()) {
+			for (SynchronousComponentInstance instance : StatechartModelDerivedFeatures.<SynchronousComponentInstance>getComponentsWithInherited(synchronousCompositeComponent)) {
 				if (isStatechart(instance)) {
 					ComponentInstanceReferenceExpression instanceReference =
 							statechartUtil.createInstanceReference(instance);
@@ -1153,7 +1162,7 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 		List<ComponentInstanceReferenceExpression> instanceReferences = new ArrayList<ComponentInstanceReferenceExpression>();
 		
 		if (component instanceof AbstractAsynchronousCompositeComponent asynchronousCompositeComponent) {
-			for (AsynchronousComponentInstance instance : asynchronousCompositeComponent.getComponents()) {
+			for (AsynchronousComponentInstance instance : StatechartModelDerivedFeatures.<AsynchronousComponentInstance>getComponentsWithInherited(asynchronousCompositeComponent)) {
 				if (isAdapter(instance) || isStatechart(instance)) {
 					ComponentInstanceReferenceExpression instanceReference =
 							statechartUtil.createInstanceReference(instance);
@@ -1174,7 +1183,7 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 		List<ComponentInstanceReferenceExpression> instanceReferences = new ArrayList<ComponentInstanceReferenceExpression>();
 		
 		if (component instanceof AsynchronousCompositeComponent compositeComponent) {
-			for (AsynchronousComponentInstance instance : compositeComponent.getComponents()) {
+			for (AsynchronousComponentInstance instance : StatechartModelDerivedFeatures.<AsynchronousComponentInstance>getComponentsWithInherited(compositeComponent)) {
 				Component type = getDerivedType(instance);
 				List<ComponentInstanceReferenceExpression> childReferences = getAllScheduledInstanceReferences(type);
 				if (childReferences.isEmpty()) {

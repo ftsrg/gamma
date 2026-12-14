@@ -10,6 +10,7 @@
  ********************************************************************************/
 package hu.bme.mit.gamma.xsts.codegeneration.java
 
+import hu.bme.mit.gamma.codegeneration.java.util.ComponentSupertypes
 import hu.bme.mit.gamma.codegeneration.java.util.CompositePortCodeGenerator
 import hu.bme.mit.gamma.statechart.statechart.StatechartDefinition
 
@@ -25,8 +26,18 @@ class StatechartInterfaceCodeGenerator {
 	final StatechartDefinition gammaStatechart
 	
 	final extension CompositePortCodeGenerator compositePortCodeGenerator = CompositePortCodeGenerator.INSTANCE
+	final extension ComponentSupertypes componentSupertypes
 	
 	new(String basePackageName, String statechartPackageName, StatechartDefinition gammaStatechart) {
+		this(basePackageName, statechartPackageName, gammaStatechart, ComponentSupertypes.NONE)
+	}
+	
+	/**
+	 * The interface of a subtype extends that of its (original) supertype, and declares only its own ports.
+	 */
+	new(String basePackageName, String statechartPackageName, StatechartDefinition gammaStatechart,
+			ComponentSupertypes componentSupertypes) {
+		this.componentSupertypes = componentSupertypes
 		this.BASE_PACKAGE_NAME = basePackageName
 		this.STATECHART_PACKAGE_NAME = statechartPackageName
 		this.INTERFACE_NAME = gammaStatechart.name.toFirstUpper + "Interface"
@@ -40,17 +51,17 @@ class StatechartInterfaceCodeGenerator {
 			import «_package.getPackageString(BASE_PACKAGE_NAME)».*;
 		«ENDFOR»
 		
-		public interface «INTERFACE_NAME» {
+		public interface «INTERFACE_NAME»«IF gammaStatechart.hasOriginalSupertype» extends «gammaStatechart.originalSupertype.getPackageString(BASE_PACKAGE_NAME)».«gammaStatechart.originalSupertype.name.toFirstUpper»Interface«ENDIF» {
 		
-			«FOR port : gammaStatechart.ports»
+			«FOR port : gammaStatechart.getOwnPorts(gammaStatechart.ports)»
 				«port.implementedInterfaceName» get«port.name.toFirstUpper»();
 			«ENDFOR»
-			«gammaStatechart.generateCompositePortGetterDeclarations»
+			«gammaStatechart.ownCompositePorts.generateCompositePortGetterDeclarations»
 			
 			void runCycle();
 			void reset();
 			
-			«gammaStatechart.generateCompositePortInterfaces»
+			«gammaStatechart.ownCompositePorts.generateCompositePortInterfaces»
 		
 		}
 	'''

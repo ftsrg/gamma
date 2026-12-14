@@ -37,8 +37,15 @@ class CompositePortCodeGenerator {
 	/**
 	 * Generates the composite port getter declarations of the port owner interface.
 	 */
-	def generateCompositePortGetterDeclarations(Component component) '''
-		«FOR compositePort : component.allCompositePorts»
+	def generateCompositePortGetterDeclarations(Component component) {
+		return component.allCompositePorts.generateCompositePortGetterDeclarations
+	}
+
+	/**
+	 * Generates the getter declarations of the given composite ports (e.g., the not inherited ones of a component).
+	 */
+	def generateCompositePortGetterDeclarations(Iterable<? extends CompositePort> compositePorts) '''
+		«FOR compositePort : compositePorts»
 			«compositePort.compositePortTypeName» get«compositePort.name.toFirstUpper»();
 		«ENDFOR»
 	'''
@@ -46,8 +53,15 @@ class CompositePortCodeGenerator {
 	/**
 	 * Generates the nested interfaces of the port owner interface representing the composite ports.
 	 */
-	def generateCompositePortInterfaces(Component component) '''
-		«FOR compositePort : component.allCompositePorts SEPARATOR System.lineSeparator»
+	def generateCompositePortInterfaces(Component component) {
+		return component.allCompositePorts.generateCompositePortInterfaces
+	}
+
+	/**
+	 * Generates the nested interfaces of the given composite ports (e.g., the not inherited ones of a component).
+	 */
+	def generateCompositePortInterfaces(Iterable<? extends CompositePort> compositePorts) '''
+		«FOR compositePort : compositePorts SEPARATOR System.lineSeparator»
 			/** Composite port «compositePort.name» of «compositePort.ports.map[it.name].join(", ")». */
 			interface «compositePort.compositePortTypeName» {
 				«FOR port : compositePort.containedPorts»

@@ -16,6 +16,7 @@ import hu.bme.mit.gamma.codegeneration.java.queries.Interfaces
 import hu.bme.mit.gamma.codegeneration.java.queries.SimpleGammaComponents
 import hu.bme.mit.gamma.codegeneration.java.queries.SynchronousComponentWrappers
 import hu.bme.mit.gamma.codegeneration.java.queries.TypeDeclarations
+import hu.bme.mit.gamma.codegeneration.java.util.ComponentSupertypes
 import hu.bme.mit.gamma.codegeneration.java.util.EventCodeGenerator
 import hu.bme.mit.gamma.codegeneration.java.util.InterfaceCodeGenerator
 import hu.bme.mit.gamma.codegeneration.java.util.Namings
@@ -91,6 +92,16 @@ class GlueCodeGenerator {
 	protected BatchTransformationRule<? extends IPatternMatch, ? extends ViatraQueryMatcher<?>> asynchronousCompositeComponentsRule
 	
 	new(ResourceSet resourceSet, String basePackageName, String srcGenFolderUri) {
+		this(resourceSet, basePackageName, srcGenFolderUri, ComponentSupertypes.NONE)
+	}
+	
+	/**
+	 * The components in the resource set must be flattened (see the SupertypeUnfolder); their original supertypes
+	 * are given by the component supertypes: abstract components are generated only interfaces (APIs), and the
+	 * interfaces of subtypes extend those of their supertypes.
+	 */
+	new(ResourceSet resourceSet, String basePackageName, String srcGenFolderUri,
+			ComponentSupertypes componentSupertypes) {
 		this.BASE_PACKAGE_NAME = basePackageName
 		this.YAKINDU_PACKAGE_NAME = basePackageName
 		resourceSet.loadModels
@@ -108,7 +119,7 @@ class GlueCodeGenerator {
 		this.timerCallbackInterfaceGenerator = new TimerCallbackInterfaceGenerator(this.BASE_PACKAGE_NAME)
 		this.timerServiceCodeGenerator = new TimerServiceCodeGenerator(this.BASE_PACKAGE_NAME)
 		this.interfaceCodeGenerator  = new InterfaceCodeGenerator(this.BASE_PACKAGE_NAME)
-		this.componentInterfaceGenerator = new ComponentInterfaceGenerator(this.BASE_PACKAGE_NAME)
+		this.componentInterfaceGenerator = new ComponentInterfaceGenerator(this.BASE_PACKAGE_NAME, componentSupertypes)
 		this.reflectiveComponentCodeGenerator = new ReflectiveComponentCodeGenerator(this.BASE_PACKAGE_NAME, trace)
 		this.statechartWrapperCodeGenerator = new StatechartWrapperCodeGenerator(this.BASE_PACKAGE_NAME, this.YAKINDU_PACKAGE_NAME, trace)
 		this.synchronousCompositeComponentCodeGenerator = new SynchronousCompositeComponentCodeGenerator(this.BASE_PACKAGE_NAME, this.YAKINDU_PACKAGE_NAME, trace)
@@ -267,10 +278,12 @@ class GlueCodeGenerator {
 	protected def getSimpleComponentReflectionRule() {
 		if (simpleComponentsReflectionRule === null) {
 			 simpleComponentsReflectionRule = createRule(SimpleGammaComponents.instance).action [
-				val componentUri = BASE_PACKAGE_URI + File.separator  + it.statechartDefinition.containingPackage.name.toLowerCase
-				// Generating the reflective class
-				val reflectiveCode = it.statechartDefinition.generateReflectiveClass
-				reflectiveCode.saveCode(componentUri + File.separator + it.statechartDefinition.reflectiveClassName + ".java")
+				if (!it.statechartDefinition.abstract) { // Abstract components do not have classes
+					val componentUri = BASE_PACKAGE_URI + File.separator  + it.statechartDefinition.containingPackage.name.toLowerCase
+					// Generating the reflective class
+					val reflectiveCode = it.statechartDefinition.generateReflectiveClass
+					reflectiveCode.saveCode(componentUri + File.separator + it.statechartDefinition.reflectiveClassName + ".java")
+				}
 			].build		
 		}
 		return simpleComponentsReflectionRule
@@ -297,14 +310,16 @@ class GlueCodeGenerator {
 		if (synchronousCompositeComponentsRule === null) {
 			 synchronousCompositeComponentsRule = createRule(AbstractSynchronousCompositeComponents.instance).action [
 				val compositeSystemUri = BASE_PACKAGE_URI + File.separator + it.synchronousCompositeComponent.containingPackage.name.toLowerCase
-				val code = it.synchronousCompositeComponent.createSynchronousCompositeComponentClass
-				code.saveCode(compositeSystemUri + File.separator + it.synchronousCompositeComponent.generateComponentClassName + ".java")
 				// Generating the interface that is able to return the Ports
 				val interfaceCode = it.synchronousCompositeComponent.generateComponentInterface
 				interfaceCode.saveCode(compositeSystemUri + File.separator + it.synchronousCompositeComponent.generatePortOwnerInterfaceName + ".java")
-				// Generating the reflective class
-				val reflectiveCode = it.synchronousCompositeComponent.generateReflectiveClass
-				reflectiveCode.saveCode(compositeSystemUri + File.separator + it.synchronousCompositeComponent.reflectiveClassName + ".java")
+				if (!it.synchronousCompositeComponent.abstract) { // Abstract components have only interfaces
+					val code = it.synchronousCompositeComponent.createSynchronousCompositeComponentClass
+					code.saveCode(compositeSystemUri + File.separator + it.synchronousCompositeComponent.generateComponentClassName + ".java")
+					// Generating the reflective class
+					val reflectiveCode = it.synchronousCompositeComponent.generateReflectiveClass
+					reflectiveCode.saveCode(compositeSystemUri + File.separator + it.synchronousCompositeComponent.reflectiveClassName + ".java")
+				}
 			].build		
 		}
 		return synchronousCompositeComponentsRule
@@ -354,15 +369,16 @@ class GlueCodeGenerator {
 		if (asynchronousCompositeComponentsRule === null) {
 			 asynchronousCompositeComponentsRule = createRule(AsynchronousCompositeComponents.instance).action [
 				val compositeSystemUri = BASE_PACKAGE_URI + File.separator + it.asynchronousCompositeComponent.containingPackage.name.toLowerCase
-				// Main components
-				val code = it.asynchronousCompositeComponent.createAsynchronousCompositeComponentClass
-				code.saveCode(compositeSystemUri + File.separator + it.asynchronousCompositeComponent.generateComponentClassName + ".java")
 				val interfaceCode = it.asynchronousCompositeComponent.generateComponentInterface
 				interfaceCode.saveCode(compositeSystemUri + File.separator + it.asynchronousCompositeComponent.generatePortOwnerInterfaceName + ".java")
-				
-				// Generating the reflective class
-				val reflectiveCode = it.asynchronousCompositeComponent.generateReflectiveClass
-				reflectiveCode.saveCode(compositeSystemUri + File.separator + it.asynchronousCompositeComponent.reflectiveClassName + ".java")
+				if (!it.asynchronousCompositeComponent.abstract) { // Abstract components have only interfaces
+					// Main components
+					val code = it.asynchronousCompositeComponent.createAsynchronousCompositeComponentClass
+					code.saveCode(compositeSystemUri + File.separator + it.asynchronousCompositeComponent.generateComponentClassName + ".java")
+					// Generating the reflective class
+					val reflectiveCode = it.asynchronousCompositeComponent.generateReflectiveClass
+					reflectiveCode.saveCode(compositeSystemUri + File.separator + it.asynchronousCompositeComponent.reflectiveClassName + ".java")
+				}
 			].build		
 		}
 		return asynchronousCompositeComponentsRule

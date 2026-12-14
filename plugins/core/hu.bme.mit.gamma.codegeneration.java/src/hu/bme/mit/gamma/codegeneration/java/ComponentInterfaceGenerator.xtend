@@ -10,6 +10,7 @@
  ********************************************************************************/
 package hu.bme.mit.gamma.codegeneration.java
 
+import hu.bme.mit.gamma.codegeneration.java.util.ComponentSupertypes
 import hu.bme.mit.gamma.codegeneration.java.util.CompositePortCodeGenerator
 import hu.bme.mit.gamma.codegeneration.java.util.InterfaceCodeGenerator
 import hu.bme.mit.gamma.statechart.composite.AbstractSynchronousCompositeComponent
@@ -31,11 +32,17 @@ class ComponentInterfaceGenerator {
 	protected final extension NameGenerator nameGenerator
 	protected final extension InterfaceCodeGenerator interfaceCodeGenerator
 	protected final extension CompositePortCodeGenerator compositePortCodeGenerator = CompositePortCodeGenerator.INSTANCE
+	protected final extension ComponentSupertypes componentSupertypes
 
 	new(String packageName) {
+		this(packageName, ComponentSupertypes.NONE)
+	}
+
+	new(String packageName, ComponentSupertypes componentSupertypes) {
 		this.PACKAGE_NAME = packageName
 		this.nameGenerator = new NameGenerator(this.PACKAGE_NAME)
 		this.interfaceCodeGenerator = new InterfaceCodeGenerator(this.PACKAGE_NAME)
+		this.componentSupertypes = componentSupertypes
 	}
 	
 	/**
@@ -53,6 +60,10 @@ class ComponentInterfaceGenerator {
 		else {
 			ports += component.ports
 		}
+		// The interface of a subtype extends that of its supertype, which declares the inherited ports
+		val supertype = component.originalSupertype
+		val ownPorts = component.getOwnPorts(ports)
+		val ownCompositePorts = component.ownCompositePorts
 		val interfaceCode = '''
 			package «component.generateComponentPackageName»;
 			
@@ -61,12 +72,12 @@ class ComponentInterfaceGenerator {
 				import «_interface.getPackageString(PACKAGE_NAME)».«_interface.implementationName»;
 			«ENDFOR»
 			
-			public interface «component.generatePortOwnerInterfaceName» {
+			public interface «component.generatePortOwnerInterfaceName»«IF supertype !== null» extends «supertype.generateComponentPackageName».«supertype.generatePortOwnerInterfaceName»«ENDIF» {
 				
-				«FOR port : ports»
+				«FOR port : ownPorts»
 					«port.implementedInterfaceName» get«port.name.toFirstUpper»();
 				«ENDFOR»
-				«component.generateCompositePortGetterDeclarations»
+				«ownCompositePorts.generateCompositePortGetterDeclarations»
 
 				void reset();
 
@@ -74,7 +85,7 @@ class ComponentInterfaceGenerator {
 				«IF component instanceof AbstractSynchronousCompositeComponent»void runFullCycle();«ENDIF»
 				«IF component instanceof AsynchronousComponent»void start();«ENDIF»
 
-				«component.generateCompositePortInterfaces»
+				«ownCompositePorts.generateCompositePortInterfaces»
 
 			}
 		'''

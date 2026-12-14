@@ -10,6 +10,7 @@
  ********************************************************************************/
 package hu.bme.mit.gamma.xsts.codegeneration.java
 
+import hu.bme.mit.gamma.codegeneration.java.util.ComponentSupertypes
 import hu.bme.mit.gamma.codegeneration.java.util.EventCodeGenerator
 import hu.bme.mit.gamma.codegeneration.java.util.InterfaceCodeGenerator
 import hu.bme.mit.gamma.codegeneration.java.util.ReflectiveComponentCodeGenerator
@@ -51,6 +52,7 @@ class StatechartToJavaCodeGenerator {
 	
 	final StatechartDefinition gammaStatechart 
 	final XSTS xSts
+	final ComponentSupertypes componentSupertypes
 	
 	// Auxiliary objects
 	protected final extension FileUtil fileUtil = FileUtil.INSTANCE
@@ -58,6 +60,17 @@ class StatechartToJavaCodeGenerator {
 	
 	new(String targetFolderUri, String basePackageName,
 			StatechartDefinition gammaStatechart, XSTS xSts, ActionSerializer actionSerializer) {
+		this(targetFolderUri, basePackageName, gammaStatechart, xSts, actionSerializer, ComponentSupertypes.NONE)
+	}
+	
+	/**
+	 * The statechart must be flattened (see the SupertypeUnfolder); its original supertypes are given by the
+	 * component supertypes: the interface of the statechart extends that of its supertype, and the interfaces
+	 * of the supertypes are generated, too (abstract components are generated only interfaces).
+	 */
+	new(String targetFolderUri, String basePackageName, StatechartDefinition gammaStatechart, XSTS xSts,
+			ActionSerializer actionSerializer, ComponentSupertypes componentSupertypes) {
+		this.componentSupertypes = componentSupertypes
 		this.gammaStatechart = gammaStatechart
 		this.xSts = xSts
 		this.BASE_PACKAGE_NAME = basePackageName
@@ -74,7 +87,7 @@ class StatechartToJavaCodeGenerator {
 		this.virtualTimerServiceCodeGenerator = new VirtualTimerServiceCodeGenerator(BASE_PACKAGE_NAME)
 		this.interfaceGenerator = new InterfaceCodeGenerator(BASE_PACKAGE_NAME)
 		this.statechartInterfaceGenerator = new StatechartInterfaceCodeGenerator(BASE_PACKAGE_NAME,
-			STATECHART_PACKAGE_NAME, gammaStatechart)
+			STATECHART_PACKAGE_NAME, gammaStatechart, componentSupertypes)
 		this.statechartWrapperCodeGenerator = new StatechartWrapperCodeGenerator(BASE_PACKAGE_NAME,
 			STATECHART_PACKAGE_NAME, gammaStatechart, this.xSts)
 		this.statechartCodeGenerator = new StatechartCodeGenerator(BASE_PACKAGE_NAME, STATECHART_PACKAGE_NAME,
@@ -171,6 +184,15 @@ class StatechartToJavaCodeGenerator {
 		val componentUri = STATECHART_FOLDER_URI + File.separator + statechartInterfaceGenerator.interfaceName + ".java"
 		val code = statechartInterfaceGenerator.createStatechartWrapperInterface
 		code.saveCode(componentUri)
+		// The interfaces of the supertypes (abstract ones do not have code generation tasks)
+		for (supertype : componentSupertypes.getOriginalSupertypes(gammaStatechart).filter(StatechartDefinition)) {
+			val supertypePackageName = supertype.getPackageString(BASE_PACKAGE_NAME)
+			val supertypeInterfaceGenerator = new StatechartInterfaceCodeGenerator(BASE_PACKAGE_NAME,
+				supertypePackageName, supertype, componentSupertypes)
+			val supertypeUri = SRC_FOLDER_URI.generateUri(supertypePackageName) + File.separator +
+				supertypeInterfaceGenerator.interfaceName + ".java"
+			supertypeInterfaceGenerator.createStatechartWrapperInterface.saveCode(supertypeUri)
+		}
 	}
 	
 	def generateStatechartWrapperClass() {

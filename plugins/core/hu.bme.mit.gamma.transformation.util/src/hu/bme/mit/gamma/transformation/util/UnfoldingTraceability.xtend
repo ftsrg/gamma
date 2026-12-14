@@ -152,7 +152,7 @@ class UnfoldingTraceability {
 	}
 	
 	private def equal(State lhs, State rhs) {
-		return lhs.FQN == rhs.FQN
+		return lhs.FQNWithinStatechart == rhs.FQNWithinStatechart
 	}
 	
 	def getNewRegion(SynchronousComponentInstance newInstance, Region originalRegion) {
@@ -167,7 +167,22 @@ class UnfoldingTraceability {
 	}
 	
 	private def equal(Region lhs, Region rhs) {
-		return lhs.FQN == rhs.FQN
+		return lhs.FQNWithinStatechart == rhs.FQNWithinStatechart
+	}
+	
+	/**
+	 * The FQN of states and regions without the name of the containing statechart: inherited states
+	 * and regions are contained by supertypes in the original models, but by the subtypes in the unfolded ones.
+	 */
+	private def getFQNWithinStatechart(EObject stateOrRegion) {
+		val fqn = switch (stateOrRegion) {
+			State: stateOrRegion.FQN
+			Region: stateOrRegion.FQN
+			default: throw new IllegalArgumentException("Not known element: " + stateOrRegion)
+		}
+		val statechartName = stateOrRegion.containingStatechart.name
+		checkState(fqn.startsWith(statechartName))
+		return fqn.substring(statechartName.length)
 	}
 	
 	// Component instance port references
@@ -479,7 +494,7 @@ class UnfoldingTraceability {
 	}
 	
 	def getOriginalPort(Component originalComponent, Port newPort) {
-		for (originalPort : originalComponent.allPorts) {
+		for (originalPort : originalComponent.allPortsWithInherited) {
 			if (originalPort.nameEquals(newPort)) {
 				return originalPort // Port names must be unique
 			}
@@ -488,7 +503,7 @@ class UnfoldingTraceability {
 	}
 	
 	def getOriginalEvent(Component originalComponent, Event newEvent) {
-		for (originalEvent : originalComponent.allPorts
+		for (originalEvent : originalComponent.allPortsWithInherited
 				.map[it.allEvents].flatten ) {
 			if (originalEvent.containingInterface.nameEquals(newEvent.containingInterface) &&
 					originalEvent.nameEquals(newEvent)) {
@@ -505,7 +520,7 @@ class UnfoldingTraceability {
 	
 	def getOriginalState(ComponentInstance originalInstance, State newState) {
 		val originalType = originalInstance.getStatechart
-		for (originalState : originalType.allStates) {
+		for (originalState : originalType.selfAndSupertypeStatecharts.map[it.allStates].flatten) {
 			if (originalState.equal(newState)) {
 				return originalState
 			}
@@ -540,7 +555,7 @@ class UnfoldingTraceability {
 	
 	def getOriginalTransition(ComponentInstance originalInstance, AbstractTransition newTransition) {
 		val originalType = originalInstance.getStatechart
-		val originalTransitions = originalType.allTransitions
+		val originalTransitions = originalType.selfAndSupertypeStatecharts.map[it.allTransitions].flatten.toList
 		
 		val sameSource = originalTransitions.filter[
 				it.sourceNode.fullContainmentHierarchy == newTransition.sourceNode.fullContainmentHierarchy]
@@ -585,7 +600,7 @@ class UnfoldingTraceability {
 	
 	def getOriginalVariable(ComponentInstance originalInstance, VariableDeclaration newVariable) {
 		val originalType = originalInstance.getStatechart
-		for (originalVariable : originalType.allVariableDeclarations) {
+		for (originalVariable : originalType.selfAndSupertypeStatecharts.map[it.allVariableDeclarations].flatten) {
 			if (originalVariable.nameEquals(newVariable)) {
 				return originalVariable // Variable names must be unique
 			}
@@ -618,6 +633,13 @@ class UnfoldingTraceability {
 	}
 	
 	//
+	
+	/**
+	 * Original statecharts can inherit states, transitions and variables from their supertypes.
+	 */
+	protected def getSelfAndSupertypeStatecharts(StatechartDefinition originalStatechart) {
+		return originalStatechart.selfAndSupertypes.filter(StatechartDefinition).toList
+	}
 	
 	protected def getOriginalTypeDeclarations(Component originalComponent) {
 		return originalComponent.containingPackage
