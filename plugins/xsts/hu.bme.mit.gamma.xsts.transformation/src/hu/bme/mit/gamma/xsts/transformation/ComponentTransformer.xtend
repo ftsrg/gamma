@@ -153,8 +153,8 @@ class ComponentTransformer {
 			/// Deleting unnecessary port-event references in queues
 			adapterInstance.deleteUnusedPortReferencesInQueues
 			//
-			
-			adapterComponentType.extractParameters(adapterInstance.arguments) // Parameters
+
+			// The parameters are already extracted by extractAllParameters
 			val adapterXsts = adapterComponentType.transform(lowlevelPackage)
 			xSts.merge(adapterXsts) // Adding variables, types, etc.
 			

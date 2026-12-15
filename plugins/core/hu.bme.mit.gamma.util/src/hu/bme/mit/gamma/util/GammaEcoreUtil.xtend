@@ -16,6 +16,7 @@ import java.util.Collections
 import java.util.Comparator
 import java.util.Iterator
 import java.util.List
+import java.util.Map
 import java.util.function.BiPredicate
 import java.util.function.Predicate
 import java.util.logging.Logger
@@ -694,9 +695,14 @@ class GammaEcoreUtil {
 		EcoreUtil.resolveAll(resourceSet)
 	}
 
-	def Resource normalSave(ResourceSet resourceSet, EObject rootElem, URI uri) {
+	def Resource createResource(ResourceSet resourceSet, EObject rootElem, URI uri) {
 		val resource = resourceSet.createResource(uri)
 		resource.getContents().add(rootElem)
+		return resource
+	}
+
+	def Resource normalSave(ResourceSet resourceSet, EObject rootElem, URI uri) {
+		val resource = resourceSet.createResource(rootElem, uri)
 		resource.save(Collections.EMPTY_MAP)
 		return resource
 	}
@@ -826,14 +832,31 @@ class GammaEcoreUtil {
 		copier.copyReferences
 		return clone as T
 	}
+
+	/**
+	 * Clones the given objects with a single copier, so references between the given objects
+	 * (and their contents) are retargeted to the clones. Returns the original -> clone mapping
+	 * in the iteration order of the given objects.
+	 */
+	@SuppressWarnings("unchecked")
+	def <T extends EObject> Map<T, T> cloneAll(Iterable<T> objects) {
+		val copier = new Copier(true, true)
+		val clones = <T, T>newLinkedHashMap
+		for (object : objects) {
+			val copy = copier.copy(object) as T
+			clones.put(object, copy)
+		}
+		copier.copyReferences
+		return clones
+	}
 	
 	def getFile(Resource resource) {
 		val uri = resource.URI
 		val location =
-		if (uri.isPlatform) {
-			ResourcesPlugin.workspace.root.getFile(
-				new Path(uri.toPlatformString(true)))
-			.location.toString
+		if (uri.platform) {
+			val pllatformString = uri.toPlatformString(true)
+			val path = new Path(pllatformString)
+			workspaceRoot.getFile(path).location.toString
 		}
 		else {
 			val FILE_STRING = "file:"
@@ -845,16 +868,20 @@ class GammaEcoreUtil {
 			}
 			else {
 				// It is not platform URI, and still does not start with file: - how?
-				ResourcesPlugin.workspace.root.getFile(
-					new Path(uriString)).location.toString
+				val path = new Path(uriString)
+				workspaceRoot.getFile(path).location.toString
 			}
 		}
-		return new File(
-			URI.decode(location))
+		val decodedUri = URI.decode(location)
+		return new File(decodedUri)
+	}
+	
+	def getWorkspaceRoot() {
+		return ResourcesPlugin.workspace.root
 	}
 	
 	def getWorkspace() {
-		ResourcesPlugin.workspace.root.location
+		return workspaceRoot.location
 	}
 	
 	def getFile(EObject object) {

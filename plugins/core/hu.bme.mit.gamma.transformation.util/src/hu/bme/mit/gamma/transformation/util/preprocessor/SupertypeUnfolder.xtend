@@ -21,7 +21,6 @@ import hu.bme.mit.gamma.statechart.interface_.InterfaceModelPackage
 import hu.bme.mit.gamma.statechart.interface_.Package
 import hu.bme.mit.gamma.statechart.statechart.StatechartModelPackage
 import hu.bme.mit.gamma.util.GammaEcoreUtil
-import java.util.Collection
 import java.util.Collections
 import java.util.List
 import java.util.Map
@@ -32,7 +31,6 @@ import org.eclipse.emf.ecore.EReference
 import org.eclipse.emf.ecore.resource.ResourceSet
 import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl
 import org.eclipse.emf.ecore.util.EcoreUtil
-import org.eclipse.emf.ecore.xmi.impl.XMIResourceImpl
 
 import static com.google.common.base.Preconditions.checkNotNull
 import static com.google.common.base.Preconditions.checkState
@@ -102,15 +100,16 @@ class SupertypeUnfolder {
 	 *
 	 * @return the trace of all the unfoldings performed by this unfolder
 	 */
-	def unfold(Collection<? extends Component> components) {
+	def unfold(Iterable<? extends Component> components) {
 		// Collecting the subtypes before unfolding, as unfolding removes the supertype references
-		val subtypes = components.filter[it.hasSupertype].toList
+		val subtypes = components.filter[it.hasSupertype]
 		for (subtype : subtypes) {
 			subtype.unfoldSupertypes
 		}
 		for (component : components) {
 			component.retargetReferences(component)
 		}
+		
 		return trace
 	}
 
@@ -121,7 +120,7 @@ class SupertypeUnfolder {
 	def unfold(ResourceSet resourceSet) {
 		EcoreUtil.resolveAll(resourceSet)
 		val components = resourceSet.resources.flatMap[it.contents].filter(Package)
-				.flatMap[it.components].toList
+				.flatMap[it.components]
 		return components.unfold
 	}
 	
@@ -147,20 +146,20 @@ class SupertypeUnfolder {
 		if (packages.forall[it.components.forall[!it.hasSupertype]]) {
 			return gammaPackage
 		}
-		val copier = new EcoreUtil.Copier
-		val copies = copier.copyAll(packages)
-		copier.copyReferences // References between the copied packages are retargeted to the copies
+		val copies = packages.cloneAll // References between the copied packages are retargeted to the copies
 		val resourceSet = new ResourceSetImpl
 		for (original : packages) {
 			val resource = original.eResource
 			if (resource !== null) {
-				val copyResource = new XMIResourceImpl(resource.URI)
-				resourceSet.resources += copyResource
-				copyResource.contents += copier.get(original)
+				val copy = copies.get(original)
+				resourceSet.createResource(copy, resource.URI)
 			}
 		}
-		copies.flatMap[it.components].toList.unfold
-		return copier.get(gammaPackage) as Package
+		
+		val components = copies.values.flatMap[it.components]
+		components.unfold
+		
+		return copies.get(gammaPackage)
 	}
 	
 	/**
@@ -223,9 +222,9 @@ class SupertypeUnfolder {
 					}
 					case StatechartModelPackage.Literals.STATECHART_DEFINITION__TRANSITIONS:
 						// The own transitions take precedence (the nearest supertype first), see the class comment
-						supertypes.map[it.eGet(containment) as List<EObject>].flatten.toList
+						supertypes.flatMap[it.eGet(containment) as List<EObject>].toList
 					default:
-						farthestFirstSupertypes.map[it.eGet(containment) as List<EObject>].flatten.toList
+						farthestFirstSupertypes.flatMap[it.eGet(containment) as List<EObject>].toList
 				}
 				val copies = copier.copyAll(inheritedElements)
 				if (containment == StatechartModelPackage.Literals.STATECHART_DEFINITION__TRANSITIONS) {
@@ -316,14 +315,16 @@ class SupertypeUnfolder {
 					if (reference.many) {
 						val values = object.eGet(reference) as List<EObject>
 						for (var i = 0; i < values.size; i++) {
-							val copy = object.getCopy(reference, values.get(i), rootContext)
+							val value = values.get(i)
+							val copy = object.getCopy(reference, value, rootContext)
 							if (copy !== null) {
 								values.set(i, copy)
 							}
 						}
 					}
 					else {
-						val copy = object.getCopy(reference, object.eGet(reference) as EObject, rootContext)
+						val element = object.eGet(reference) as EObject
+						val copy = object.getCopy(reference, element, rootContext)
 						if (copy !== null) {
 							object.eSet(reference, copy)
 						}
@@ -384,10 +385,12 @@ class SupertypeUnfolder {
 		// and as it is via instances of the declaring component and its subtypes that are not unfolded
 		val declaringComponent = value.getContainerOfType(Component)
 		val referencedElements = newLinkedHashSet
-		if (component !== null && component.selfAndSupertypes.contains(declaringComponent)) {
+		val selfAndSupertypes_ = component?.selfAndSupertypes ?: #[]
+		if (selfAndSupertypes_.contains(declaringComponent)) {
 			referencedElements += value
 		}
-		for (type : component.allInstancesWithInherited.map[it.typeOrNull].filterNull) {
+		val allInstances_ = component.allInstancesWithInherited.map[it.typeOrNull].filterNull
+		for (type : allInstances_) {
 			val instanceCopy = trace.get(type, value)
 			if (instanceCopy !== null) {
 				referencedElements += instanceCopy
@@ -424,7 +427,8 @@ class SupertypeUnfolder {
 
 		override protected copyReference(EReference eReference, EObject eObject, EObject copyEObject) {
 			if (eObject.eIsSet(eReference)) {
-				copyEObject.eSet(eReference, eObject.eGet(eReference, resolveProxies))
+				val element = eObject.eGet(eReference, resolveProxies)
+				copyEObject.eSet(eReference, element)
 			}
 		}
 
@@ -440,8 +444,10 @@ class SupertypeUnfolder {
 		protected def put(Component subtype, List<Component> supertypes, Map<EObject, EObject> mapping) {
 			checkNotNull(subtype)
 			checkState(!subtype.isUnfolded, subtype.name + " is already unfolded")
-			originalSupertypes.put(subtype, Collections.unmodifiableList(supertypes.toList))
-			mappings.put(subtype, Collections.unmodifiableMap(mapping))
+			val unmodifiableSupertypes = Collections.unmodifiableList(supertypes)
+			originalSupertypes.put(subtype, unmodifiableSupertypes)
+			val unmodifiableMapping = Collections.unmodifiableMap(mapping)
+			mappings.put(subtype, unmodifiableMapping)
 			inheritedElements += mapping.keySet
 		}
 
