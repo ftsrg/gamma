@@ -10,6 +10,7 @@
  ********************************************************************************/
 package hu.bme.mit.gamma.transformation.util.preprocessor
 
+import hu.bme.mit.gamma.expression.derivedfeatures.ExpressionModelDerivedFeatures
 import hu.bme.mit.gamma.expression.model.Expression
 import hu.bme.mit.gamma.statechart.composite.AsynchronousAdapter
 import hu.bme.mit.gamma.statechart.contract.AdaptiveContractAnnotation
@@ -112,21 +113,31 @@ class AnalysisModelPreprocessor {
 		return _package.components.head
 	}
 	
+	/**
+	 * Transforms the parameters of the top component into constants with the values of the given arguments.
+	 * Parameters without arguments (possibly all of them) get their default values.
+	 */
 	protected def transformTopComponentParameters(Component component, List<? extends Expression> arguments) {
-		if (arguments.nullOrEmpty) {
-			return
-		}
 		val _package = component.containingPackage
 		val parameters = component.parameterDeclarations
-		logger.info("Argument size: " + arguments.size + " - parameter size: " + parameters.size)
-		checkState(arguments.size <= parameters.size)
-		// For code generation, not all (actually zero) parameters have to be bound
+		val givenArguments = arguments ?: #[]
+		if (parameters.empty && givenArguments.empty) {
+			return
+		}
+		logger.info("Argument size: " + givenArguments.size + " - parameter size: " + parameters.size)
+		checkState(givenArguments.size <= parameters.size, "Too many arguments are given for " + component.name)
+		for (parameter : parameters.drop(givenArguments.size)) {
+			checkState(parameter.expression !== null, "No argument is given for parameter " + parameter.name +
+				" of " + component.name + ", which does not have a default value either")
+		}
+		// All the arguments (including the default ones), e.g., for the back-annotated traces
+		val allArguments = ExpressionModelDerivedFeatures.getAllArguments(parameters, givenArguments)
 		_package.annotations += createTopComponentArgumentsAnnotation => [
-			it.arguments += arguments.map[it.clone]
+			it.arguments += allArguments.map[it.clone]
 		]
-		
+
 		_package.constantDeclarations += parameters.extractParameters(
-			parameters.map['''__«it.name»__'''], arguments)
+			parameters.map['''__«it.name»__'''], allArguments)
 	}
 	
 	def removeAnnotations(Component component) {
