@@ -31,6 +31,9 @@ class NuxmvVerifier extends AbstractVerifier {
 	public static final String NUXMV_SETUP_TIMED = /*"time_setup" + System.lineSeparator +*/ "go_time"
 	
 	public static final String NUXMV_TEMPORARY_COMMAND_FOLDER = ".nuXmv"
+	// By default, nuXmv does not print the variables starting with "__" in traces; however, some of these variables
+	// are needed for back-annotation (e.g., __InstanceEncoding__ and __Delay__), so a prefix not used by Gamma is set
+	public static final String TRACES_HIDING_PREFIX = "__NotUsedByGamma__"
 	
 	//
 	protected final static extension FileUtil fileUtil = FileUtil.INSTANCE
@@ -95,6 +98,7 @@ class NuxmvVerifier extends AbstractVerifier {
 		val serializedCommand = '''
 			set on_failure_script_quits
 			set input_file "«modelFile.absolutePath»"
+			set traces_hiding_prefix "«TRACES_HIDING_PREFIX»"
 			«parameters.setupCommand»
 			«modelFile.addAdditionalCommands(parameters)»
 			set default_trace_plugin 1

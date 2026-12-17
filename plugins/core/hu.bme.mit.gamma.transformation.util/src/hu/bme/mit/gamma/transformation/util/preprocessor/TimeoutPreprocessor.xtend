@@ -14,6 +14,7 @@ import hu.bme.mit.gamma.statechart.composite.AsynchronousAdapter
 import hu.bme.mit.gamma.statechart.composite.ComponentInstance
 import hu.bme.mit.gamma.statechart.composite.CompositeComponent
 import hu.bme.mit.gamma.statechart.interface_.Component
+import hu.bme.mit.gamma.statechart.interface_.Event
 import hu.bme.mit.gamma.statechart.interface_.EventDirection
 import hu.bme.mit.gamma.statechart.interface_.Interface
 import hu.bme.mit.gamma.statechart.interface_.InterfaceModelFactory
@@ -27,8 +28,12 @@ import hu.bme.mit.gamma.statechart.statechart.TimeoutEventReference
 import hu.bme.mit.gamma.statechart.util.StatechartUtil
 import hu.bme.mit.gamma.util.GammaEcoreUtil
 import hu.bme.mit.gamma.util.JavaUtil
+import java.util.AbstractMap.SimpleEntry
 import java.util.List
 import java.util.Map
+import java.util.Map.Entry
+
+import static com.google.common.base.Preconditions.checkState
 
 import static extension hu.bme.mit.gamma.statechart.derivedfeatures.StatechartModelDerivedFeatures.*
 import static extension hu.bme.mit.gamma.transformation.util.preprocessor.TimeoutPreprocessor.Namings.*
@@ -44,6 +49,7 @@ class TimeoutPreprocessor {
 	//
 	protected final Package interfacePackage = createPackage
 	protected final Map<Component, List<Port>> timeoutPorts = newHashMap
+	protected final Map<TimeoutDeclaration, Entry<Port, Event>> timeoutEvents = newHashMap // Also for subtypes
 	//
 	
 	new(Component component) {
@@ -75,8 +81,14 @@ class TimeoutPreprocessor {
 				timeoutPorts.getOrCreateList(component) += timeoutSubports
 			}
 			CompositeComponent: {
+				// The timeout ports of the supertype (and the bindings of its instances) are inherited
+				val supertype = component.supertype
+				if (supertype !== null) {
+					supertype.execute
+					timeoutPorts.getOrCreateList(component) += timeoutPorts.getOrCreateList(supertype)
+				}
 				val componentPackage = component.containingPackage
-				val instances = component.derivedComponents
+				val instances = component.derivedComponents // Own instances, the inherited ones are handled above
 				for (instance : instances) {
 					val subcomponent = instance.getDerivedType
 					subcomponent.execute
@@ -102,39 +114,43 @@ class TimeoutPreprocessor {
 	
 	protected def execute(StatechartDefinition statechart) {
 		val timeoutPorts = timeoutPorts.getOrCreateList(statechart)
+		// The timeouts of the supertype are transformed first, as the subtype can refer to them
+		// (and inherits the corresponding timeout port)
+		val supertype = statechart.supertype
+		if (supertype !== null) {
+			supertype.execute
+			timeoutPorts += this.timeoutPorts.getOrCreateList(supertype)
+		}
 		
 		val timeoutDeclarations = statechart.timeoutDeclarations
 		if (!timeoutDeclarations.empty) {
-			val timeoutEventMapping  = newHashMap
-			
 			val _interface = statechart.getInterface
 			val port = _interface.createPort
 			statechart.ports += port
 			timeoutPorts += port
-			
-			val timeoutEventReferences = statechart.getAllContentsOfType(TimeoutEventReference)
 			
 			for (timeoutDeclaration : timeoutDeclarations) {
 				val eventDeclaration = timeoutDeclaration.createEventDeclaration
 				val event = eventDeclaration.event
 				
 				_interface.eventDeclarations += eventDeclaration
-				timeoutEventMapping += timeoutDeclaration -> event
-				
-				for (timeoutEventReference : timeoutEventReferences
-						.filter[it.timeout === timeoutDeclaration]) {
-					val portEventReference = port.createPortEventReference(event)
-					portEventReference.replace(timeoutEventReference)
-				}
+				timeoutEvents += timeoutDeclaration -> new SimpleEntry(port, event)
 			}
-			
-			statechart.timeoutDeclarations.removeAll
-			statechart.getAllContentsOfType(SetTimeoutAction)
-					.forEach[it.remove]
 			
 			val componentPackage = component.containingPackage
 			componentPackage.imports += _interface.containingPackage
 		}
+		// References to own and inherited timeouts
+		for (timeoutEventReference : statechart.getAllContentsOfType(TimeoutEventReference)) {
+			val timeoutEvent = timeoutEvents.get(timeoutEventReference.timeout)
+			checkState(timeoutEvent !== null, "Not transformed timeout: " + timeoutEventReference.timeout.name)
+			val portEventReference = timeoutEvent.key.createPortEventReference(timeoutEvent.value)
+			portEventReference.replace(timeoutEventReference)
+		}
+		
+		statechart.timeoutDeclarations.removeAll
+		statechart.getAllContentsOfType(SetTimeoutAction) // Also those setting inherited timeouts
+				.forEach[it.remove]
 	}
 	
 	protected def getInterface(StatechartDefinition statechart) {

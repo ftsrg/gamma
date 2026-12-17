@@ -51,7 +51,7 @@ class TraceLanguageScopeProvider extends AbstractTraceLanguageScopeProvider {
 		}
 		if ((context instanceof RaiseEventAct || context instanceof EventParameterReferenceExpression) &&
 				reference == InterfaceModelPackage.Literals.PORT_REFERENCE_EXPRESSION__PORT) {
-			return Scopes.scopeFor(component.allPorts)
+			return Scopes.scopeFor(component.allPortsWithInherited)
 		}
 		if ((context instanceof RaiseEventAct || context instanceof EventParameterReferenceExpression) &&
 				reference == InterfaceModelPackage.Literals.EVENT_REFERENCE_EXPRESSION__EVENT) {
@@ -92,14 +92,14 @@ class TraceLanguageScopeProvider extends AbstractTraceLanguageScopeProvider {
 			if (context instanceof ComponentInstanceReferenceExpression) {
 				val parentInstance = context.parent
 				if (parentInstance === null) {
-					val instances = component.allInstances // Both atomic and chain references are supported
+					val instances = component.allInstancesWithInherited // Both atomic and chain references are supported
 					return Scopes.scopeFor(instances)
 				}
 				val instanceType = parentInstance.componentInstance.derivedType
-				val instances = instanceType.instances
+				val instances = instanceType.instancesWithInherited
 				return Scopes.scopeFor(instances)
 			}
-			val instances = component.instances // Only first level
+			val instances = component.instancesWithInherited // Only first level
 			return Scopes.scopeFor(instances)
 		}
 		if (context instanceof ComponentInstanceStateReferenceExpression) {
@@ -108,13 +108,13 @@ class TraceLanguageScopeProvider extends AbstractTraceLanguageScopeProvider {
 			if (reference == StatechartModelPackage.Literals.STATE_REFERENCE_EXPRESSION__REGION) {
 				val regions = newLinkedHashSet
 				if (instanceType === null) {
-					val simpleSyncInstances = component.allSimpleInstances
+					val simpleSyncInstances = component.allSimpleInstanceReferences.map[it.lastInstance]
 					for (simpleInstance : simpleSyncInstances) {
-						regions += ecoreUtil.getAllContentsOfType(simpleInstance.derivedType, Region)
+						regions += simpleInstance.derivedType.getAllContentsOfTypeWithInherited(Region)
 					}
 				}
 				else {
-					regions += ecoreUtil.getAllContentsOfType(instanceType, Region)
+					regions += instanceType.getAllContentsOfTypeWithInherited(Region)
 				}
 				return Scopes.scopeFor(regions)
 			}
@@ -126,13 +126,13 @@ class TraceLanguageScopeProvider extends AbstractTraceLanguageScopeProvider {
 				else {
 					val states = newLinkedHashSet
 					if (instanceType === null) {
-						val simpleSyncInstances = component.allSimpleInstances
+						val simpleSyncInstances = component.allSimpleInstanceReferences.map[it.lastInstance]
 						for (simpleInstance : simpleSyncInstances) {
-							states += ecoreUtil.getAllContentsOfType(simpleInstance.derivedType, State)
+							states += simpleInstance.derivedType.getAllContentsOfTypeWithInherited(State)
 						}
 					}
 					else {
-						states += ecoreUtil.getAllContentsOfType(instanceType, State)
+						states += instanceType.getAllContentsOfTypeWithInherited(State)
 					}
 					return Scopes.scopeFor(states)
 				}
@@ -144,7 +144,7 @@ class TraceLanguageScopeProvider extends AbstractTraceLanguageScopeProvider {
 		val instanceType = (instance === null) ? component : instance.lastInstance.derivedType
 		
 		if (reference == InterfaceModelPackage.Literals.PORT_REFERENCE_EXPRESSION__PORT) {
-			val ports = instanceType.allPorts
+			val ports = instanceType.allPortsWithInherited
 			return Scopes.scopeFor(ports)
 		}
 		if (reference == ExpressionModelPackage.Literals.ABSTRACT_DIRECT_REFERENCE_EXPRESSION__DECLARATION) {
@@ -158,8 +158,8 @@ class TraceLanguageScopeProvider extends AbstractTraceLanguageScopeProvider {
 				variables += port.allVariableDeclarations
 			}
 			else {
-				variables += ecoreUtil.getAllContentsOfType(instanceType, VariableDeclaration)
-				variables += instanceType.allInterfaceVariableDeclarations
+				variables += instanceType.getAllContentsOfTypeWithInherited(VariableDeclaration)
+				variables += instanceType.allPortsWithInherited.allVariableDeclarations
 				variables.removeIf[it.local]
 			}
 			

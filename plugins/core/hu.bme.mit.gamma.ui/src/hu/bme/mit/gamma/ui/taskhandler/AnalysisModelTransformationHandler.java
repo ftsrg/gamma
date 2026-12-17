@@ -59,9 +59,9 @@ import hu.bme.mit.gamma.property.model.PropertyPackage;
 import hu.bme.mit.gamma.querygenerator.serializer.NuxmvPropertySerializer;
 import hu.bme.mit.gamma.querygenerator.serializer.OcraPropertySerializer;
 import hu.bme.mit.gamma.querygenerator.serializer.PromelaPropertySerializer;
-import hu.bme.mit.gamma.querygenerator.serializer.TlaPropertySerializer;
 import hu.bme.mit.gamma.querygenerator.serializer.PropertySerializer;
 import hu.bme.mit.gamma.querygenerator.serializer.ThetaPropertySerializer;
+import hu.bme.mit.gamma.querygenerator.serializer.TlaPropertySerializer;
 import hu.bme.mit.gamma.querygenerator.serializer.UppaalPropertySerializer;
 import hu.bme.mit.gamma.querygenerator.serializer.XstsUppaalPropertySerializer;
 import hu.bme.mit.gamma.statechart.composite.ComponentInstanceReferenceExpression;
@@ -121,13 +121,15 @@ public class AnalysisModelTransformationHandler extends TaskHandler {
 			languagesSet.add(theta); // Final pass as Theta is the only backend with native XSTS input
 		}
 		
+		// Once for all the languages
+		ModelReference model = transformation.getModel();
+		if (transformation.isPreprocessTimeouts() &&
+				model instanceof ComponentReference componentReference) {
+			preprocessTimeouts(componentReference);
+		}
+		
 		for (AnalysisLanguage analysisLanguage : languagesSet) {
 			ModelReference modelReference = transformation.getModel();
-			if (transformation.isPreprocessTimeouts() &&
-					modelReference instanceof ComponentReference componentReference) {
-				Component component = componentReference.getComponent();
-				preprocessTimeouts(component);
-			}
 			
 			AnalysisModelTransformer transformer;
 			switch (analysisLanguage) {
@@ -189,7 +191,15 @@ public class AnalysisModelTransformationHandler extends TaskHandler {
 		}
 	}
 	
-	private void preprocessTimeouts(Component component) {
+	/**
+	 * Transforms the timeouts of the referenced component into events. As the original models are shared by the tasks
+	 * of the genmodel (and the preprocessor modifies the models), a copy of the component (and the components it
+	 * depends on) is preprocessed, which is referenced by the task afterwards.
+	 */
+	private void preprocessTimeouts(ComponentReference componentReference) {
+		Component originalComponent = componentReference.getComponent();
+		Component component = componentHierarchyCopier.copyComponentHierarchy(originalComponent);
+		componentReference.setComponent(component);
 		TimeoutPreprocessor timeoutPreprocessor = new TimeoutPreprocessor(component);
 		Package timeoutInterfacePackage = timeoutPreprocessor.execute();
 		List<Interface> interfaces = timeoutInterfacePackage.getInterfaces();

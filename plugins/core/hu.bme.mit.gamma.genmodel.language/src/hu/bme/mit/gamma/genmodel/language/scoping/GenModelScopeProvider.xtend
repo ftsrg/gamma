@@ -86,8 +86,8 @@ class GenModelScopeProvider extends AbstractGenModelScopeProvider {
 				val instanceContainer = ecoreUtil.getSelfOrContainerOfType(
 					context, ComponentInstanceReferenceExpression)
 				val parent = instanceContainer?.parent
-				val instances = (parent === null) ?	component.allInstances :
-						parent.getComponentInstance.instances
+				val instances = (parent === null) ?	component.allInstancesWithInherited :
+						parent.componentInstance.derivedType.instancesWithInherited
 				return Scopes.scopeFor(instances)
 			}
 		}
@@ -95,7 +95,7 @@ class GenModelScopeProvider extends AbstractGenModelScopeProvider {
 			val componentInstanceReference = context as ComponentInstancePortReferenceExpression
 			val componentInstance = componentInstanceReference.instance.lastInstance
 			if (componentInstance !== null) {
-				val ports = componentInstance.derivedType.allPorts
+				val ports = componentInstance.derivedType.allPortsWithInherited
 				return Scopes.scopeFor(ports)
 			}
 		}
@@ -105,7 +105,7 @@ class GenModelScopeProvider extends AbstractGenModelScopeProvider {
 				if (componentInstance !== null) {
 					val type = componentInstance.derivedType
 					if (type instanceof StatechartDefinition) {
-						val variables = type.variableDeclarations
+						val variables = type.variableDeclarationsWithInherited
 						return Scopes.scopeFor(variables)
 					}
 				}
@@ -117,7 +117,7 @@ class GenModelScopeProvider extends AbstractGenModelScopeProvider {
 			if (componentInstance !== null) {
 				val component = componentInstance.derivedType
 				if (component instanceof StatechartDefinition) {
-					return Scopes.scopeFor(component.allRegions)
+					return Scopes.scopeFor(component.allRegionsWithInherited)
 				}
 			}
 		}
@@ -140,7 +140,7 @@ class GenModelScopeProvider extends AbstractGenModelScopeProvider {
 			if (componentInstance !== null) {
 				val component = componentInstance.derivedType
 				if (component instanceof StatechartDefinition) {
-					val transitions = component.transitions
+					val transitions = component.transitionsWithInherited
 					val annotations = transitions.flatMap[it.annotations]
 						.filter(TransitionIdAnnotation)
 					return Scopes.scopeFor(annotations)

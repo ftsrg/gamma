@@ -29,7 +29,6 @@ import org.eclipse.emf.ecore.EClass
 import org.eclipse.emf.ecore.EObject
 import org.eclipse.emf.ecore.EReference
 import org.eclipse.emf.ecore.resource.ResourceSet
-import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl
 import org.eclipse.emf.ecore.util.EcoreUtil
 
 import static com.google.common.base.Preconditions.checkNotNull
@@ -72,6 +71,7 @@ class SupertypeUnfolder {
 	protected final Trace trace = new Trace
 
 	protected final extension GammaEcoreUtil ecoreUtil = GammaEcoreUtil.INSTANCE
+	protected final extension ComponentHierarchyCopier componentHierarchyCopier = ComponentHierarchyCopier.INSTANCE
 	//
 
 	/**
@@ -146,15 +146,7 @@ class SupertypeUnfolder {
 		if (packages.forall[it.components.forall[!it.hasSupertype]]) {
 			return gammaPackage
 		}
-		val copies = packages.cloneAll // References between the copied packages are retargeted to the copies
-		val resourceSet = new ResourceSetImpl
-		for (original : packages) {
-			val resource = original.eResource
-			if (resource !== null) {
-				val copy = copies.get(original)
-				resourceSet.createResource(copy, resource.URI)
-			}
-		}
+		val copies = packages.copyPackages // References between the copied packages are retargeted to the copies
 		
 		val components = copies.values.flatMap[it.components]
 		components.unfold
@@ -162,36 +154,6 @@ class SupertypeUnfolder {
 		return copies.get(gammaPackage)
 	}
 	
-	/**
-	 * Returns the given package and the packages of the components the components of the given package
-	 * (transitively) depend on via component instances and supertypes.
-	 */
-	protected def Set<Package> getComponentHierarchyPackages(Package gammaPackage) {
-		val packages = <Package>newLinkedHashSet(gammaPackage)
-		val visitedComponents = <Component>newHashSet
-		val components = <Component>newLinkedList
-		components += gammaPackage.components
-		while (!components.empty) {
-			val component = components.removeFirst
-			if (visitedComponents.add(component)) {
-				val dependencies = <Component>newArrayList
-				dependencies += component.supertypes
-				try {
-					dependencies += component.containedComponents.map[it.typeOrNull].filterNull
-				} catch (IllegalArgumentException e) {
-					// Not known component kind
-				}
-				for (dependency : dependencies) {
-					val dependencyPackage = dependency.containingPackage
-					if (dependencyPackage !== null) {
-						packages += dependencyPackage
-					}
-					components += dependency
-				}
-			}
-		}
-		return packages
-	}
 
 	// Copying the inherited elements
 

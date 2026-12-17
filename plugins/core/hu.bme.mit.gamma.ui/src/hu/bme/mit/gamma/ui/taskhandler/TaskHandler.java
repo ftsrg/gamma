@@ -39,8 +39,6 @@ import hu.bme.mit.gamma.genmodel.model.Verification;
 import hu.bme.mit.gamma.iml.verification.ImlVerification;
 import hu.bme.mit.gamma.nuxmv.verification.NuxmvVerification;
 import hu.bme.mit.gamma.promela.verification.PromelaVerification;
-import hu.bme.mit.gamma.tla.verification.ApalacheVerification;
-import hu.bme.mit.gamma.tla.verification.TlaVerification;
 import hu.bme.mit.gamma.property.language.ui.serializer.PropertyLanguageSerializer;
 import hu.bme.mit.gamma.property.model.PropertyPackage;
 import hu.bme.mit.gamma.property.util.PropertyUtil;
@@ -50,9 +48,12 @@ import hu.bme.mit.gamma.statechart.interface_.Package;
 import hu.bme.mit.gamma.statechart.language.ui.serializer.StatechartLanguageSerializer;
 import hu.bme.mit.gamma.statechart.statechart.StatechartDefinition;
 import hu.bme.mit.gamma.theta.verification.ThetaVerification;
+import hu.bme.mit.gamma.tla.verification.ApalacheVerification;
+import hu.bme.mit.gamma.tla.verification.TlaVerification;
 import hu.bme.mit.gamma.trace.language.ui.serializer.TraceLanguageSerializer;
 import hu.bme.mit.gamma.trace.model.ExecutionTrace;
 import hu.bme.mit.gamma.transformation.util.GammaFileNamer;
+import hu.bme.mit.gamma.transformation.util.preprocessor.ComponentHierarchyCopier;
 import hu.bme.mit.gamma.uppaal.verification.XstsUppaalVerification;
 import hu.bme.mit.gamma.util.FileUtil;
 import hu.bme.mit.gamma.util.GammaEcoreUtil;
@@ -68,6 +69,7 @@ public abstract class TaskHandler {
 	protected final FileUtil fileUtil = FileUtil.INSTANCE;
 	protected final PropertyUtil propertyUtil = PropertyUtil.INSTANCE;
 	protected final ExpressionEvaluator expressionEvaluator = ExpressionEvaluator.INSTANCE;
+	protected final ComponentHierarchyCopier componentHierarchyCopier = ComponentHierarchyCopier.INSTANCE;
 	
 	protected final GammaFileNamer fileNamer = GammaFileNamer.INSTANCE;
 	
@@ -77,7 +79,7 @@ public abstract class TaskHandler {
 	
 	protected String projectLocation;
 	protected String targetFolderUri;
-
+	
 	protected final ExpressionModelFactory expressionFactory = ExpressionModelFactory.eINSTANCE;
 	protected final GenmodelModelFactory factory = GenmodelModelFactory.eINSTANCE;
 	
