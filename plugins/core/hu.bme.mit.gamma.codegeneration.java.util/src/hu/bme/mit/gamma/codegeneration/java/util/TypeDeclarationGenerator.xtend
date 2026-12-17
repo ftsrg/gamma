@@ -13,6 +13,7 @@ package hu.bme.mit.gamma.codegeneration.java.util
 import hu.bme.mit.gamma.expression.model.Type
 import hu.bme.mit.gamma.expression.model.TypeDeclaration
 import hu.bme.mit.gamma.util.GammaEcoreUtil
+import hu.bme.mit.gamma.util.JavaUtil
 
 import static extension hu.bme.mit.gamma.codegeneration.java.util.Namings.*
 import static extension hu.bme.mit.gamma.expression.derivedfeatures.ExpressionModelDerivedFeatures.*
@@ -24,6 +25,7 @@ class TypeDeclarationGenerator {
 	
 	protected final extension TypeDeclarationSerializer typeDeclarationSerializer = TypeDeclarationSerializer.INSTANCE
 	protected final extension GammaEcoreUtil ecoreUtil = GammaEcoreUtil.INSTANCE
+	protected final extension JavaUtil javaUtil = JavaUtil.INSTANCE
 	
 	
 	new(String basePackageName) {
@@ -33,7 +35,7 @@ class TypeDeclarationGenerator {
 	def String generateTypeDeclarationCode(TypeDeclaration type) '''
 		package «type.getPackageString(BASE_PACKAGE_NAME)»;
 		
-		«FOR _package : type.containingPackage.imports.toSet»
+		«FOR _package : type.containingPackage.imports.toOrderedSet»
 			import «_package.getPackageString(BASE_PACKAGE_NAME)».*;
 		«ENDFOR»
 		«IF type.getAllContentsOfType(Type).exists[!it.primitive]»

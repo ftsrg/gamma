@@ -14,12 +14,15 @@ import java.io.UnsupportedEncodingException
 import java.util.AbstractMap.SimpleEntry
 import java.util.Arrays
 import java.util.Collection
+import java.util.LinkedHashSet
 import java.util.List
 import java.util.Map
 import java.util.Map.Entry
 import java.util.Scanner
 import java.util.Set
 import java.util.function.Predicate
+import java.util.stream.Collector
+import java.util.stream.Collectors
 
 class JavaUtil {
 	// Singleton
@@ -200,6 +203,23 @@ class JavaUtil {
 	}
 	
 	
+	/**
+	 * Like toSet, but keeps the iteration order of the given elements (instead of an order based on hash codes).
+	 */
+	def <T> Set<T> toOrderedSet(Iterable<? extends T> collection) {
+		val Set<T> set = newLinkedHashSet
+		set += collection
+		return set
+	}
+
+	/**
+	 * Like Collectors.toSet, but keeps the encounter order of the stream elements (instead of an order based on
+	 * hash codes), e.g., stream.collect(JavaUtil.toOrderedSet).
+	 */
+	static def <T> Collector<T, ?, Set<T>> toOrderedSet() {
+		return Collectors.<T, Set<T>>toCollection[new LinkedHashSet<T>]
+	}
+
 	def <T> Set<T> union(T lhs, Iterable<? extends T> rhs) {
 		return #[lhs].union(rhs)
 	}

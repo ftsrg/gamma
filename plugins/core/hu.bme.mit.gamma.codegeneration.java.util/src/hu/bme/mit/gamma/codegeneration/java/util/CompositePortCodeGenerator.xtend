@@ -14,6 +14,7 @@ import hu.bme.mit.gamma.statechart.interface_.AbstractPort
 import hu.bme.mit.gamma.statechart.interface_.Component
 import hu.bme.mit.gamma.statechart.interface_.CompositePort
 import hu.bme.mit.gamma.statechart.interface_.Port
+import hu.bme.mit.gamma.util.JavaUtil
 
 import static extension hu.bme.mit.gamma.codegeneration.java.util.Namings.*
 import static extension hu.bme.mit.gamma.statechart.derivedfeatures.StatechartModelDerivedFeatures.*
@@ -33,6 +34,8 @@ class CompositePortCodeGenerator {
 	public static final CompositePortCodeGenerator INSTANCE = new CompositePortCodeGenerator
 	protected new() {}
 	//
+	
+	protected final extension JavaUtil javaUtil = JavaUtil.INSTANCE
 
 	/**
 	 * Generates the composite port getter declarations of the port owner interface.
@@ -130,7 +133,7 @@ class CompositePortCodeGenerator {
 	}
 
 	protected def getContainedPorts(CompositePort compositePort) {
-		return compositePort.ports.toSet // Broadcast ports can be contained multiple times
+		return compositePort.ports.toOrderedSet // Broadcast ports can be contained multiple times
 	}
 
 	protected def String getPortTypeName(AbstractPort port) {

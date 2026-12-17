@@ -19,6 +19,7 @@ import hu.bme.mit.gamma.expression.util.ComplexTypeUtil
 import hu.bme.mit.gamma.expression.util.ExpressionUtil
 import hu.bme.mit.gamma.statechart.statechart.StatechartDefinition
 import hu.bme.mit.gamma.util.GammaEcoreUtil
+import hu.bme.mit.gamma.util.JavaUtil
 import hu.bme.mit.gamma.xsts.derivedfeatures.XstsDerivedFeatures
 import hu.bme.mit.gamma.xsts.model.ProcedureDeclaration
 import hu.bme.mit.gamma.xsts.model.XSTS
@@ -43,6 +44,7 @@ class StatechartCodeGenerator {
 	final extension ExpressionUtil expressionUtil = ExpressionUtil.INSTANCE
 	final extension GammaEcoreUtil ecoreUtil = GammaEcoreUtil.INSTANCE
 	final extension ComplexTypeUtil complexTypeUtil = ComplexTypeUtil.INSTANCE
+	final extension JavaUtil javaUtil = JavaUtil.INSTANCE
 	
 	// Depending on the xSTS form
 	final extension ActionSerializer actionSerializer
@@ -61,7 +63,7 @@ class StatechartCodeGenerator {
 		package «STATECHART_PACKAGE_NAME»;
 		«val containsTuples = xSts.containsTypeTransitively(TupleTypeDefinition)»
 		
-		«FOR _package : gammaStatechart.containingPackage.importsWithComponentsOrInterfacesOrTypes.toSet»
+		«FOR _package : gammaStatechart.containingPackage.importsWithComponentsOrInterfacesOrTypes.toOrderedSet»
 			import «_package.getPackageString(BASE_PACKAGE_NAME)».*;
 		«ENDFOR»
 		«IF containsTuples»

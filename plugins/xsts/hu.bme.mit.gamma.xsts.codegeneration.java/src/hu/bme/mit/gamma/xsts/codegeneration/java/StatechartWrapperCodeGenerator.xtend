@@ -16,6 +16,7 @@ import hu.bme.mit.gamma.codegeneration.java.util.TypeSerializer
 import hu.bme.mit.gamma.expression.model.FunctionDeclaration
 import hu.bme.mit.gamma.expression.util.ComplexTypeUtil
 import hu.bme.mit.gamma.statechart.statechart.StatechartDefinition
+import hu.bme.mit.gamma.util.JavaUtil
 import hu.bme.mit.gamma.xsts.model.XSTS
 
 import static extension hu.bme.mit.gamma.codegeneration.java.util.Namings.*
@@ -38,6 +39,7 @@ class StatechartWrapperCodeGenerator {
 	final extension InternalEventHandlerCodeGenerator internalEventHandler = InternalEventHandlerCodeGenerator.INSTANCE
 	final extension CompositePortCodeGenerator compositePortCodeGenerator = CompositePortCodeGenerator.INSTANCE
 	final extension ComplexTypeUtil complexTypeUtil = ComplexTypeUtil.INSTANCE
+	final extension JavaUtil javaUtil = JavaUtil.INSTANCE
 	
 	new(String basePackageName, String statechartPackageName, StatechartDefinition gammaStatechart, XSTS xSts) {
 		this.BASE_PACKAGE_NAME = basePackageName
@@ -55,7 +57,7 @@ class StatechartWrapperCodeGenerator {
 		import java.util.LinkedList;
 		import «BASE_PACKAGE_NAME».*;
 		import «BASE_PACKAGE_NAME».«GAMMA_TIMER_INTERFACE».*;
-		«FOR _package : gammaStatechart.containingPackage.importsWithComponentsOrInterfacesOrTypes.toSet»
+		«FOR _package : gammaStatechart.containingPackage.importsWithComponentsOrInterfacesOrTypes.toOrderedSet»
 			import «_package.getPackageString(BASE_PACKAGE_NAME)».*;
 		«ENDFOR»
 		import «STATECHART_PACKAGE_NAME».«gammaStatechart.wrappedStatemachineClassName».*;

@@ -15,6 +15,7 @@ import hu.bme.mit.gamma.expression.model.Declaration
 import hu.bme.mit.gamma.expression.model.DirectReferenceExpression
 import hu.bme.mit.gamma.expression.model.Expression
 import hu.bme.mit.gamma.expression.model.VariableDeclaration
+import hu.bme.mit.gamma.util.JavaUtil
 import hu.bme.mit.gamma.xsts.model.Action
 import hu.bme.mit.gamma.xsts.model.AssignmentAction
 import hu.bme.mit.gamma.xsts.model.AssumeAction
@@ -32,6 +33,7 @@ import static extension hu.bme.mit.gamma.xsts.derivedfeatures.XstsDerivedFeature
 class InlinedChoiceActionSerializer extends ActionSerializer {
 	
 	extension TypeSerializer typeSerializer = TypeSerializer.INSTANCE
+	extension JavaUtil javaUtil = JavaUtil.INSTANCE
 	
 	protected int decisionMethodCount = 0
 	protected Map<Integer, CharSequence> decisionMethodMap = newHashMap
@@ -74,7 +76,7 @@ class InlinedChoiceActionSerializer extends ActionSerializer {
 	
 	// Note that only the first transition is serialized
 	override CharSequence serializeChangeState(XSTS xSts) {
-		val variableDeclarations = xSts.variableDeclarations.map[it.originalVariable].filter(VariableDeclaration).toSet
+		val variableDeclarations = xSts.variableDeclarations.map[it.originalVariable].filter(VariableDeclaration).toOrderedSet
 		return '''
 			// Declaring temporary variables to avoid code duplication
 			«FOR variableDeclaration : variableDeclarations»
@@ -244,7 +246,7 @@ class InlinedChoiceActionSerializer extends ActionSerializer {
 	}
 	
 	private def getOriginalWrittenVariables(Action action) {
-		return action.writtenVariables.map[it.originalVariable].toSet
+		return action.writtenVariables.map[it.originalVariable].toOrderedSet
 	}
 	
 }

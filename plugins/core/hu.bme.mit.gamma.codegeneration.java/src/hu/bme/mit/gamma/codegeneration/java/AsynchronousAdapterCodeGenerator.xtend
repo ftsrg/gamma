@@ -26,6 +26,7 @@ import hu.bme.mit.gamma.statechart.interface_.AnyTrigger
 import hu.bme.mit.gamma.statechart.interface_.Port
 import hu.bme.mit.gamma.statechart.interface_.TimeSpecification
 import hu.bme.mit.gamma.statechart.interface_.TimeUnit
+import hu.bme.mit.gamma.util.JavaUtil
 
 import static extension hu.bme.mit.gamma.codegeneration.java.util.Namings.*
 import static extension hu.bme.mit.gamma.statechart.derivedfeatures.StatechartModelDerivedFeatures.*
@@ -44,6 +45,7 @@ class AsynchronousAdapterCodeGenerator {
 	protected final extension CompositeComponentCodeGenerator compositeComponentCodeGenerator // Due to reset methods
 	protected final extension CompositePortCodeGenerator compositePortCodeGenerator = CompositePortCodeGenerator.INSTANCE
 	protected final extension InternalEventHandlerCodeGenerator internalEventHandler = InternalEventHandlerCodeGenerator.INSTANCE
+	protected final extension JavaUtil javaUtil = JavaUtil.INSTANCE
 	//
 	protected final String EVENT_INSTANCE_NAME = "event"
 
@@ -371,7 +373,7 @@ class AsynchronousAdapterCodeGenerator {
 		
 		import «PACKAGE_NAME».*;
 
-		«FOR _package : component.containingPackage.componentImports.toSet /* For type declarations */
+		«FOR _package : component.containingPackage.componentImports.toOrderedSet /* For type declarations */
 				.filter[it.containsComponentsOrInterfacesOrTypes]»
 			import «_package.getPackageString(PACKAGE_NAME)».*;
 		«ENDFOR»

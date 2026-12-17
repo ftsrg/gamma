@@ -20,7 +20,7 @@ import hu.bme.mit.gamma.statechart.composite.CompositeComponent
 import hu.bme.mit.gamma.statechart.composite.SynchronousComponent
 import hu.bme.mit.gamma.statechart.interface_.Component
 import hu.bme.mit.gamma.statechart.interface_.Port
-import java.util.HashSet
+import java.util.LinkedHashSet
 
 import static extension hu.bme.mit.gamma.codegeneration.java.util.Namings.*
 import static extension hu.bme.mit.gamma.statechart.derivedfeatures.StatechartModelDerivedFeatures.*
@@ -49,7 +49,7 @@ class ComponentInterfaceGenerator {
 	 * Generates the Java interface code (implemented by the component) of the given component.
 	 */
 	def generateComponentInterface(Component component) {
-		var ports = new HashSet<Port>
+		val ports = new LinkedHashSet<Port>
 		if (component instanceof CompositeComponent) {
 			val composite = component as CompositeComponent
 			ports += composite.ports

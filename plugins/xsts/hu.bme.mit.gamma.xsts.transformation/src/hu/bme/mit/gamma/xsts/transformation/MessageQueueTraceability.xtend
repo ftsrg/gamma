@@ -22,11 +22,16 @@ class MessageQueueTraceability {
 	
 	protected final Map<Clock, Integer> clockIds = newHashMap
 	protected final Map<Entry<Port, Event>, Integer> eventIds = newHashMap
+	// Insertion order of the message queues: hash codes would not be unique or deterministic
+	protected final Map<MessageQueue, Integer> messageQueueIndexes = newHashMap
 	protected final SortedMap<MessageQueue, MessageQueueMapping> messageQueues = newTreeMap(
 		lhs, rhs | {
 			val result = rhs.priority.compareTo(lhs.priority) /* Highest value - greater priority */
 			if (result == 0) {
-				return lhs.hashCode.compareTo(rhs.hashCode) // Random
+				// Unknown queues (only in get calls) come last
+				val lhsIndex = messageQueueIndexes.getOrDefault(lhs, Integer.MAX_VALUE)
+				val rhsIndex = messageQueueIndexes.getOrDefault(rhs, Integer.MAX_VALUE)
+				return lhsIndex.compareTo(rhsIndex) // The first put queue first
 			}
 			return result
 		}
@@ -77,6 +82,7 @@ class MessageQueueTraceability {
 	//
 	
 	def put(MessageQueue messageQueue, MessageQueueMapping mapping) {
+		messageQueueIndexes.putIfAbsent(messageQueue, messageQueueIndexes.size) // Before the sorted map insertion
 		messageQueues += messageQueue -> mapping
 	}
 	

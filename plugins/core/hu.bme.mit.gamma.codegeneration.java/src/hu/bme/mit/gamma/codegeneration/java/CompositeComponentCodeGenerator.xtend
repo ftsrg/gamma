@@ -17,6 +17,7 @@ import hu.bme.mit.gamma.statechart.composite.AbstractAsynchronousCompositeCompon
 import hu.bme.mit.gamma.statechart.composite.CompositeComponent
 import hu.bme.mit.gamma.statechart.interface_.Component
 import hu.bme.mit.gamma.statechart.interface_.Port
+import hu.bme.mit.gamma.util.JavaUtil
 
 import static extension hu.bme.mit.gamma.codegeneration.java.util.Namings.*
 import static extension hu.bme.mit.gamma.expression.derivedfeatures.ExpressionModelDerivedFeatures.*
@@ -29,6 +30,7 @@ class CompositeComponentCodeGenerator {
 	protected final extension TimingDeterminer timingDeterminer = TimingDeterminer.INSTANCE
 	protected final extension ExpressionSerializer expressionSerializer = ExpressionSerializer.INSTANCE
 	protected final extension CompositePortCodeGenerator compositePortCodeGenerator = CompositePortCodeGenerator.INSTANCE
+	protected final extension JavaUtil javaUtil = JavaUtil.INSTANCE
 	protected final extension NameGenerator nameGenerator
 	protected final extension TypeTransformer typeTransformer
 	protected final extension ComponentCodeGenerator componentCodeGenerator
@@ -56,7 +58,7 @@ class CompositeComponentCodeGenerator {
 		«FOR packageName : component.containingPackage.componentImports
 				.filter[it.containsComponentsOrInterfacesOrTypes]
 				.map['''«it.getPackageString(PACKAGE_NAME)».*''']
-				.toSet /* For type declarations and same-name packages*/»
+				.toOrderedSet /* For type declarations and same-name packages*/»
 			import «packageName»;
 		«ENDFOR»
 		«IF component instanceof AbstractAsynchronousCompositeComponent»

@@ -13,6 +13,7 @@ package hu.bme.mit.gamma.xsts.codegeneration.java
 import hu.bme.mit.gamma.codegeneration.java.util.ComponentSupertypes
 import hu.bme.mit.gamma.codegeneration.java.util.CompositePortCodeGenerator
 import hu.bme.mit.gamma.statechart.statechart.StatechartDefinition
+import hu.bme.mit.gamma.util.JavaUtil
 
 import static extension hu.bme.mit.gamma.codegeneration.java.util.Namings.*
 import static extension hu.bme.mit.gamma.statechart.derivedfeatures.StatechartModelDerivedFeatures.*
@@ -26,6 +27,7 @@ class StatechartInterfaceCodeGenerator {
 	final StatechartDefinition gammaStatechart
 	
 	final extension CompositePortCodeGenerator compositePortCodeGenerator = CompositePortCodeGenerator.INSTANCE
+	final extension JavaUtil javaUtil = JavaUtil.INSTANCE
 	final extension ComponentSupertypes componentSupertypes
 	
 	new(String basePackageName, String statechartPackageName, StatechartDefinition gammaStatechart) {
@@ -47,7 +49,7 @@ class StatechartInterfaceCodeGenerator {
 	protected def createStatechartWrapperInterface() '''
 		package «STATECHART_PACKAGE_NAME»;
 		
-		«FOR _package : gammaStatechart.containingPackage.importsWithComponentsOrInterfacesOrTypes.toSet»
+		«FOR _package : gammaStatechart.containingPackage.importsWithComponentsOrInterfacesOrTypes.toOrderedSet»
 			import «_package.getPackageString(BASE_PACKAGE_NAME)».*;
 		«ENDFOR»
 		

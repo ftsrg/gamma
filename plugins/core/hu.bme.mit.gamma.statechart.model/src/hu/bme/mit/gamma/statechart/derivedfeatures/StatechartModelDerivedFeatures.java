@@ -162,6 +162,7 @@ import hu.bme.mit.gamma.statechart.statechart.TransitionIdAnnotation;
 import hu.bme.mit.gamma.statechart.statechart.TransitionPriority;
 import hu.bme.mit.gamma.statechart.statechart.UnaryTrigger;
 import hu.bme.mit.gamma.statechart.util.StatechartUtil;
+import hu.bme.mit.gamma.util.JavaUtil;
 
 public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 	//
@@ -612,7 +613,7 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 	public static Set<Package> getImportableInterfacePackages(Component component) {
 		List<Port> ports = getAllPorts(component);
 		return ports.stream().map(it -> getContainingPackage(
-				getInterface(it))).collect(Collectors.toSet());
+				getInterface(it))).collect(JavaUtil.toOrderedSet());
 	}
 	
 	public static Set<Package> getImportableComponentPackages(Component component) {
@@ -720,7 +721,7 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 	}
 	
 	public static Set<Package> getSelfAndImports(Package gammaPackage) {
-		Set<Package> imports = new HashSet<Package>();
+		Set<Package> imports = new LinkedHashSet<Package>();
 		
 		imports.add(gammaPackage);
 		imports.addAll(
@@ -730,7 +731,7 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 	}
 	
 	public static Set<Package> getComponentImports(Package gammaPackage) {
-		Set<Package> imports = new HashSet<Package>();
+		Set<Package> imports = new LinkedHashSet<Package>();
 		
 		imports.addAll(gammaPackage.getImports());
 		for (Component component : gammaPackage.getComponents()) {
@@ -1714,11 +1715,11 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 	
 	public static Set<Interface> getInterfaces(Component component) {
 		return getAllPorts(component).stream()
-				.map(it -> getInterface(it)).collect(Collectors.toSet());
+				.map(it -> getInterface(it)).collect(JavaUtil.toOrderedSet());
 	}
 	
 	public static Set<Interface> getAllInterfaces(Component component) {
-		Set<Interface> interfaces = new HashSet<Interface>();
+		Set<Interface> interfaces = new LinkedHashSet<Interface>();
 		
 		for (Port port : getAllPorts(component)) {
 			interfaces.addAll(
@@ -2980,7 +2981,7 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 				.forEach(it -> usedPorts.addAll(
 						getAllPorts(it.getCompositePort())));
 		
-		Set<Port> unusedPorts = new HashSet<Port>(
+		Set<Port> unusedPorts = new LinkedHashSet<Port>(
 				getAllPorts(type));
 		unusedPorts.removeAll(usedPorts);
 		unusedPorts.removeAll(
@@ -3007,7 +3008,7 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 				.forEach(it -> usedPorts.addAll(
 						getAllPorts(it.getCompositePort())));
 
-		Set<Port> unusedPorts = new HashSet<Port>(
+		Set<Port> unusedPorts = new LinkedHashSet<Port>(
 				getAllPortsWithInherited(type));
 		unusedPorts.removeAll(usedPorts);
 		Set<Port> raisedPorts = getAllContentsOfTypeWithInherited(type, RaiseEventAction.class).stream()
@@ -3027,7 +3028,7 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 		List<Port> ports = getAllPorts(type);
 		return ports.stream()
 				.filter(it -> isInternal(it) && isMappableToInputPort(it)) // No raised events
-				.collect(Collectors.toSet());
+				.collect(JavaUtil.toOrderedSet());
 	}
 	
 	public static EventSource getEventSource(EventTrigger eventTrigger) {
@@ -4207,7 +4208,7 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 	
 	public static Collection<PortEventReference> getPortEventReferences(
 			Collection<Transition> transitions) {
-		Set<PortEventReference> portEventReferenes = new HashSet<PortEventReference>();
+		Set<PortEventReference> portEventReferenes = new LinkedHashSet<PortEventReference>();
 		for (Transition transition : transitions) {
 			portEventReferenes.addAll(
 					getPortEventReferences(transition));
@@ -4217,7 +4218,7 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 	
 	public static Collection<Transition> getSelfAndPrecedingTransitions(Transition transition) {
 		StateNode source = transition.getSourceState();
-		Set<Transition> transitions = new HashSet<Transition>();
+		Set<Transition> transitions = new LinkedHashSet<Transition>();
 		transitions.add(transition);
 		if (!(source instanceof State)) {
 			for (Transition incomingTransition : getIncomingTransitions(source)) {
@@ -4433,7 +4434,7 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 	}
 	
 	public static Set<SimpleTrigger> getAllSimpleTriggers(Iterable<? extends Transition> transitions) {
-		Set<SimpleTrigger> simpleTriggers = new HashSet<SimpleTrigger>();
+		Set<SimpleTrigger> simpleTriggers = new LinkedHashSet<SimpleTrigger>();
 		
 		for (Transition transition : transitions) {
 			simpleTriggers.addAll(
@@ -4449,7 +4450,7 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 	}
 	
 	public static Set<SimpleTrigger> getAllSimpleTriggers(Trigger trigger) {
-		Set<SimpleTrigger> simpleTriggers = new HashSet<SimpleTrigger>();
+		Set<SimpleTrigger> simpleTriggers = new LinkedHashSet<SimpleTrigger>();
 		
 		if (trigger == null) {
 			return simpleTriggers;
