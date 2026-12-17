@@ -1,0 +1,12 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Composite/Composite_8.gcd"
+
+// Concrete scheduled asynchronous subtype without own instances: inherits the execution list
+scheduled-async Composite_19 [
+	port Execute2 : provides Execute2
+] extends Composite_8 {
+	bind Execute2 -> first.Execute2 // Inherited instance
+}

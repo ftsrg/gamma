@@ -1,0 +1,12 @@
+package supertypes
+
+import "Statechart/_4.gcd"
+
+// Adapter wrapping a statechart subtype (adapters cannot take part in inheritance): its control specification
+// and message queue refer to a port inherited by the wrapped statechart (Execute from _1)
+adapter Adapter_4 of component c : _4(3) {
+	when Execute.^execute / run
+	queue Queue(priority = 1, capacity = 2) {
+		Execute.^execute
+	}
+}

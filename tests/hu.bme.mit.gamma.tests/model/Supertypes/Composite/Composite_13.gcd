@@ -1,0 +1,11 @@
+package supertypes
+
+import "Composite/Composite_12.gcd"
+
+// Concrete cascade subtype without own instances: inherits both execution lists, binds the inherited system port
+// and adds a broadcast channel between inherited instances
+cascade Composite_13 extends Composite_12 {
+	bind Execute3 -> x.Execute3 // Broadcast port, also included in the channel below
+
+	channel [x.Execute3] -o)- [y.Execute3, z.Execute3] // Execute3 of y and z is inherited from _11
+}

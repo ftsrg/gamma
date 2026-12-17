@@ -1,0 +1,16 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_10.gcd"
+import "Statechart/_12.gcd"
+
+// Abstract synchronous composite with a composite channel between its instances (inherited by its subtype)
+abstract sync Composite_15 [
+	port Execute2 : provides Execute2 // Left unbound: bound by the subtype via a composite port
+] {
+	component p : _10(2)
+	component q : _12
+
+	composite-channel [p.ExecuteD] -o)- [q.In] // ExecuteD of _10 contains ExecuteC inherited from _9
+}

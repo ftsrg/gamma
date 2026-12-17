@@ -1,0 +1,55 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+// Abstract base with entry, exit and internal actions, merge, fork and join nodes, a deep history node
+// and an invariant
+@TransitionPriority = order-based
+@RegionSchedule = bottom-up
+abstract statechart _13 [
+	port Execute : requires Execute
+	port Execute2 : provides Execute2
+] {
+	var entered : integer
+	var exited : integer
+	var ticks : integer
+
+	invariant entered >= exited
+
+	region main {
+		initial IMain
+		state Idle {
+			entry / entered := entered + 1;
+			exit / exited := exited + 1;
+		}
+		merge Gather
+		fork Split
+		state Busy {
+			internal when cycle / ticks := ticks + 1;
+			region left {
+				deep history HLeft
+				state L1
+				state L2
+			}
+			region right {
+				initial IRight
+				state R1
+				state R2
+			}
+		}
+		join Meet
+	}
+
+	transition from IMain to Idle
+	transition from Idle to Gather when Execute.^execute
+	transition from Gather to Split
+	transition from Split to L1
+	transition from Split to R1
+	transition from HLeft to L1
+	transition from IRight to R1
+	transition from L1 to L2 when Execute.^execute
+	transition from R1 to R2 when Execute.^execute
+	transition from L2 to Meet when Execute.^execute
+	transition from R2 to Meet when Execute.^execute
+	transition from Meet to Idle / raise Execute2.execute2;
+}

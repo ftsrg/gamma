@@ -1,0 +1,32 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_13.gcd"
+
+// Concrete subtype: an own transition taking precedence over an inherited one (same source and trigger),
+// an additional incoming transition of the inherited merge node, a transition to the inherited history node,
+// an own invariant, an own input port and an own region
+@TransitionPriority = order-based
+@RegionSchedule = bottom-up
+statechart _14 [
+	port Execute3 : requires Execute3
+] extends _13 {
+	var last : integer
+
+	invariant ticks >= 0
+
+	region recorder {
+		initial IRecorder
+		state Recording
+	}
+
+	transition from IRecorder to Recording
+	transition from Recording to Recording when Execute3.execute3 / last := Execute3.execute3::value;
+	// Takes precedence over the inherited transition from Idle to Gather (order-based priority)
+	transition from Idle to Idle when Execute.^execute [entered > 2] / ticks := 0;
+	// Additional incoming transition of the inherited merge node
+	transition from Busy to Gather when Execute3.execute3 [Execute3.execute3::value > 10]
+	// Entering the left region of Busy through its inherited deep history node
+	transition from Idle to HLeft when Execute3.execute3 [Execute3.execute3::value < 0]
+}

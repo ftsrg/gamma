@@ -1,0 +1,19 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_10.gcd"
+import "Composite/Composite_15.gcd"
+
+// Concrete synchronous subtype: an own composite system port containing an own and an inherited system port,
+// bound to a composite port the type of an own instance inherits
+sync Composite_16 [
+	port Execute : requires Execute
+	port Execute3 : provides Execute3
+	composite-port SystemC of Execute, Execute2 // Execute2 is inherited from Composite_15
+] extends Composite_15 {
+	component r : _10(4)
+
+	composite-bind SystemC -> r.ExecuteC // ExecuteC is inherited by _10 from _9
+	bind Execute3 -> r.Execute3
+}

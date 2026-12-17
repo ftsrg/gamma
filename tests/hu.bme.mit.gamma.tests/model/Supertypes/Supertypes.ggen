@@ -1,2 +1,2 @@
-include "System/System.ggen"
-include "Composite/Composite.ggen"
+parallel exec "System/System.ggen"
+parallel exec "Composite/Composite.ggen"

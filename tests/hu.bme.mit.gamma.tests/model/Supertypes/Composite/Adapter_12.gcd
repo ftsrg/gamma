@@ -1,0 +1,12 @@
+package supertypes
+
+import "Statechart/_12.gcd"
+
+// Adapter wrapping a statechart subtype: its message queue stores events of the ports inherited by the wrapped
+// statechart (Execute2 and Execute3 from _11) and of its own port (Execute)
+adapter Adapter_12 of component c : _12 {
+	when any / run
+	queue Queue(priority = 1, capacity = 4) {
+		Execute2.any, Execute3.any, Execute.result
+	}
+}

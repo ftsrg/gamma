@@ -1,0 +1,25 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_10.gcd"
+import "Statechart/_12.gcd"
+
+// Abstract cascade with a broadcast channel, an initial execution list and an execution list executing
+// an instance twice (its second execution takes the cycle-triggered transitions inherited by _10 from _9)
+abstract cascade Composite_12 [
+	port Execute : requires Execute
+	port Execute3 : provides Execute3 // Left unbound: bound by the subtypes
+] {
+	component x : _10(1)
+	component y : _12
+	component z : _12
+
+	bind Execute -> x.Execute // Inherited by _10 from _9
+
+	// Execute2 of x is inherited from _9, Execute2 of y and z is inherited from _11
+	channel [x.Execute2] -o)- [y.Execute2, z.Execute2]
+
+	initial execute x
+	execute x, y, z, x
+}

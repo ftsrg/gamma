@@ -1,0 +1,21 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Composite/Adapter_12.gcd"
+import "Composite/Composite_17.gcd"
+
+// Concrete asynchronous subtype: connects the inherited adapter instance to own adapter instances
+// with a broadcast channel
+async Composite_18 [
+	port Execute3 : provides Execute3
+] extends Composite_17 {
+	component two : Adapter_12
+	component three : Adapter_12
+
+	bind Execute3 -> one.Execute3 // Inherited by _4 from _3
+
+	// Execute2 of one is inherited by _4 from _1, Execute2 of two and three is inherited by _12 from _11
+	channel [one.Execute2] -o)- [two.Execute2, three.Execute2]
+	channel [one.Execute3] -o)- [two.Execute3, three.Execute3] // Broadcast port, also bound to a system port
+}

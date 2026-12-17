@@ -1,0 +1,21 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_12.gcd"
+import "Composite/Composite_12.gcd"
+
+// Concrete cascade subtype with an own instance: declares a complete execution list replacing the inherited one,
+// but inherits the initial execution list; the own instance is connected to a broadcast port of an inherited instance
+cascade Composite_14 [
+	port Execute2 : provides Execute2
+] extends Composite_12 {
+	component w : _12
+
+	bind Execute3 -> x.Execute3
+	bind Execute2 -> x.Execute2 // Broadcast port, also included in the inherited channel
+
+	channel [x.Execute3] -o)- [w.Execute3, y.Execute3, z.Execute3]
+
+	execute w, x, y, z
+}
