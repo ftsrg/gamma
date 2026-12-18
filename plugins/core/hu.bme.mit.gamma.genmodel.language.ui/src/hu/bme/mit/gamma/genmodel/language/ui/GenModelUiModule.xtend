@@ -10,11 +10,19 @@
  ********************************************************************************/
 package hu.bme.mit.gamma.genmodel.language.ui
 
+import hu.bme.mit.gamma.genmodel.language.ui.hover.GenModelEObjectHover
 import org.eclipse.xtend.lib.annotations.FinalFieldsConstructor
+import org.eclipse.xtext.ui.editor.hover.IEObjectHover
 
 /**
  * Use this class to register components to be used within the Eclipse IDE.
  */
 @FinalFieldsConstructor
 class GenModelUiModule extends AbstractGenModelUiModule {
+	
+	// Documentation of keywords in hovers
+	override Class<? extends IEObjectHover> bindIEObjectHover() {
+		return GenModelEObjectHover
+	}
+	
 }
