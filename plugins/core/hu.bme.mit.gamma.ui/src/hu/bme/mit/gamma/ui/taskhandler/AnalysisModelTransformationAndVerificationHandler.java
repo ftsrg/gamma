@@ -54,6 +54,7 @@ public class AnalysisModelTransformationAndVerificationHandler extends TaskHandl
 
 	public void execute(AnalysisModelTransformation transformation) throws IOException, InterruptedException {
 		List<AnalysisLanguage> languages = transformation.getLanguages();
+		setSmartAnalysisLanguages(languages);
 		AnalysisLanguage language = javaUtil.getOnlyElement(languages);
 		
 		PropertyPackage propertyPackage = transformation.getPropertyPackage();

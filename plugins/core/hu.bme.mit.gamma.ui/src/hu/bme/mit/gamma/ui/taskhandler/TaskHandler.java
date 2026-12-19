@@ -18,6 +18,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.logging.Logger;
 
+import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.EObject;
@@ -124,7 +125,8 @@ public abstract class TaskHandler {
 						(File.separator + file.getProject().getName() + File.separator).length());
 				}
 				else {
-					String relativeFolder = file.getParent().getLocation().toString();
+					IContainer parent = file.getParent();
+					String relativeFolder = parent.getLocation().toString();
 					targetFolder = relativeFolder.substring(projectLocation.length() + 1); // Counting the separator
 				}
 			}
@@ -254,6 +256,9 @@ public abstract class TaskHandler {
 	}
 	
 	protected void setSmartAnalysisLanguages(List<AnalysisLanguage> analysisLanguages) {
+		if (analysisLanguages.isEmpty()) {
+			return;
+		}
 		AnalysisLanguage analysisLanguage = analysisLanguages.getFirst();
 		if (analysisLanguage == AnalysisLanguage.SMART) {
 			analysisLanguages.clear();

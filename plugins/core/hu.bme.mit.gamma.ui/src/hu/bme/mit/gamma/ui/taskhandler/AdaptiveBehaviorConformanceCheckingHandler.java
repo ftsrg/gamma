@@ -549,7 +549,9 @@ public class AdaptiveBehaviorConformanceCheckingHandler extends TaskHandler {
 		
 		// Executing the analysis model transformation on the created models
 		
-		AnalysisLanguage analysisLanguage = modelTransformation.getLanguages().get(0);
+		List<AnalysisLanguage> analysisLanguages = modelTransformation.getLanguages();
+		setSmartAnalysisLanguages(analysisLanguages); // Resolved before cloning the transformation
+		AnalysisLanguage analysisLanguage = analysisLanguages.get(0);
 		
 		List<Entry<String, PropertyPackage>> modelFileUris =
 				new ArrayList<Entry<String, PropertyPackage>>();

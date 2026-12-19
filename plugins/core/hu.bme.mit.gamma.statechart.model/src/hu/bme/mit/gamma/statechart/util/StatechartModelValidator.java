@@ -233,10 +233,10 @@ public class StatechartModelValidator extends ActionModelValidator {
 							new ReferenceInfo(InterfaceModelPackage.Literals.COMPONENT__SUPERTYPE)));
 			return validationResultMessages;
 		}
-		if (StatechartModelDerivedFeatures.isContractOrMissionPhaseStatechart(component) || StatechartModelDerivedFeatures.isContractOrMissionPhaseStatechart(supertype)) {
+		if (StatechartModelDerivedFeatures.isContractStatechart(component) || StatechartModelDerivedFeatures.isContractStatechart(supertype)) {
 			validationResultMessages.add(
 				new ValidationResultMessage(ValidationResult.ERROR,
-					"Contract and mission phase statecharts cannot take part in inheritance",
+					"Contract statecharts cannot take part in inheritance",
 						new ReferenceInfo(InterfaceModelPackage.Literals.COMPONENT__SUPERTYPE)));
 		}
 		if (component instanceof StatechartDefinition statechart &&

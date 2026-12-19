@@ -1072,7 +1072,7 @@ public class VerificationHandler extends TaskHandler {
 				testGeneration.getProgrammingLanguages().add(programmingLanguage);
 				
 				TestGenerationHandler testGenerationHandler = new TestGenerationHandler(file);
-				testGenerationHandler.execute(testGeneration, basePackage);
+				testGenerationHandler.execute(testGeneration, basePackage, testFolderUri);
 			}
 		}
 		

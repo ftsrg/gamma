@@ -32,6 +32,7 @@ import hu.bme.mit.gamma.genmodel.model.GenModel;
 import hu.bme.mit.gamma.genmodel.model.InteractionCoverage;
 import hu.bme.mit.gamma.genmodel.model.InteractionDataflowCoverage;
 import hu.bme.mit.gamma.genmodel.model.ModelReference;
+import hu.bme.mit.gamma.genmodel.model.PhaseStatechartGeneration;
 import hu.bme.mit.gamma.genmodel.model.StatechartContractGeneration;
 import hu.bme.mit.gamma.genmodel.model.Task;
 import hu.bme.mit.gamma.genmodel.model.TestAutomatonType;
@@ -43,6 +44,7 @@ import hu.bme.mit.gamma.scenario.model.ScenarioDeclaration;
 import hu.bme.mit.gamma.statechart.derivedfeatures.StatechartModelDerivedFeatures;
 import hu.bme.mit.gamma.statechart.interface_.Component;
 import hu.bme.mit.gamma.statechart.interface_.Package;
+import hu.bme.mit.gamma.statechart.statechart.StatechartDefinition;
 
 public class GenmodelDerivedFeatures extends ExpressionModelDerivedFeatures {
 
@@ -55,6 +57,11 @@ public class GenmodelDerivedFeatures extends ExpressionModelDerivedFeatures {
 		if (element instanceof StatechartContractGeneration statechartContractGeneration) {
 			ScenarioDeclaration scenarioDeclaration = statechartContractGeneration.getScenario();
 			return scenarioDeclaration.getParameterDeclarations();
+		}
+		if (element instanceof PhaseStatechartGeneration phaseStatechartGeneration) {
+			StatechartDefinition statechart = phaseStatechartGeneration.getStatechart();
+			// Inherited parameters precede the own ones (the phase statechart is generated from the unfolded one)
+			return StatechartModelDerivedFeatures.getAllParameterDeclarationsWithInherited(statechart);
 		}
 		throw new IllegalArgumentException("Not supported element: " + element);
 	}

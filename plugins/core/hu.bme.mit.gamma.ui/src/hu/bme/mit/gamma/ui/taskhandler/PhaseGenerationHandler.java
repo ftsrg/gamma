@@ -22,6 +22,7 @@ import hu.bme.mit.gamma.statechart.derivedfeatures.StatechartModelDerivedFeature
 import hu.bme.mit.gamma.statechart.interface_.Package;
 import hu.bme.mit.gamma.statechart.phase.transformation.PhaseStatechartTransformer;
 import hu.bme.mit.gamma.statechart.statechart.StatechartDefinition;
+import hu.bme.mit.gamma.transformation.util.preprocessor.SupertypeUnfolder;
 
 public class PhaseGenerationHandler extends TaskHandler {
 
@@ -34,8 +35,11 @@ public class PhaseGenerationHandler extends TaskHandler {
 		setTargetFolder(phaseStatechartGeneration);
 		//
 		setFileName(phaseStatechartGeneration);
-		StatechartDefinition statechart = phaseStatechartGeneration.getStatechart();
-		PhaseStatechartTransformer transformer = new PhaseStatechartTransformer(statechart);
+		StatechartDefinition originalStatechart = phaseStatechartGeneration.getStatechart();
+		// Unfolding the component inheritance (of the statechart and the components inlined by the phases) in a copy
+		StatechartDefinition statechart = (StatechartDefinition) new SupertypeUnfolder().unfoldCopy(originalStatechart);
+		PhaseStatechartTransformer transformer = new PhaseStatechartTransformer(statechart,
+				phaseStatechartGeneration.getArguments()); // Bound to the first parameters of the statechart
 		StatechartDefinition phaseStatechart = transformer.execute();
 		Package _package = StatechartModelDerivedFeatures.getContainingPackage(phaseStatechart);
 		serializer.saveModel(_package, targetFolderUri,

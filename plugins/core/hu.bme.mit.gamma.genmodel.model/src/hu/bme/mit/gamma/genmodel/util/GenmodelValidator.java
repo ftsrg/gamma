@@ -526,6 +526,31 @@ public class GenmodelValidator extends ExpressionModelValidator {
 		return validationResultMessages;
 	}
 	
+	public Collection<ValidationResultMessage> checkMutatedModel(ModelMutation modelMutation) {
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+		ModelReference modelReference = modelMutation.getModel();
+		if (modelReference != null && !(modelReference instanceof ComponentReference)) {
+			validationResultMessages.add(new ValidationResultMessage(ValidationResult.ERROR, 
+					"Only Gamma components can be mutated",
+					new ReferenceInfo(GenmodelModelPackage.Literals.MODEL_MUTATION__MODEL)));
+		}
+		return validationResultMessages;
+	}
+	
+	public Collection<ValidationResultMessage> checkMutatedModel(MutationBasedTestGeneration testGeneration) {
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+		AnalysisModelTransformation analysisModelTransformation = testGeneration.getAnalysisModelTransformation();
+		ModelReference modelReference = (analysisModelTransformation != null) ?
+				analysisModelTransformation.getModel() : null;
+		if (modelReference != null && !(modelReference instanceof ComponentReference)) {
+			validationResultMessages.add(new ValidationResultMessage(ValidationResult.ERROR, 
+					"Only Gamma components can be mutated",
+					new ReferenceInfo(GenmodelModelPackage.Literals.ANALYSIS_MODEL_TRANSFORMATION__MODEL,
+							analysisModelTransformation)));
+		}
+		return validationResultMessages;
+	}
+	
 	// Additional validation rules
 	
 	public Collection<ValidationResultMessage> checkGammaImports(GenModel genmodel) {
@@ -691,6 +716,18 @@ public class GenmodelValidator extends ExpressionModelValidator {
 		}
 		List<ParameterDeclaration> parameterDeclarations =
 				GenmodelDerivedFeatures.getParameterDeclarations(argumentedElement);
+		if (argumentedElement instanceof PhaseStatechartGeneration) {
+			// The arguments are bound to the first parameters, the rest are kept in the phase statechart
+			int argumentCount = argumentedElement.getArguments().size();
+			if (argumentCount > parameterDeclarations.size()) {
+				Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+				validationResultMessages.add(new ValidationResultMessage(ValidationResult.ERROR,
+					"The number of arguments must not exceed the number of parameters",
+						new ReferenceInfo(ExpressionModelPackage.Literals.ARGUMENTED_ELEMENT__ARGUMENTS)));
+				return validationResultMessages;
+			}
+			return checkArgumentTypes(argumentedElement, parameterDeclarations.subList(0, argumentCount));
+		}
 		return checkArgumentTypes(argumentedElement, parameterDeclarations);
 	}
 	

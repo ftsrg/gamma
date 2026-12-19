@@ -31,7 +31,6 @@ import java.util.stream.Collectors;
 
 import org.eclipse.emf.common.util.TreeIterator;
 import org.eclipse.emf.ecore.EObject;
-import org.eclipse.emf.ecore.EPackage;
 import org.eclipse.emf.ecore.util.EcoreUtil;
 
 import hu.bme.mit.gamma.action.derivedfeatures.ActionModelDerivedFeatures;
@@ -124,7 +123,6 @@ import hu.bme.mit.gamma.statechart.interface_.WrapperComponentAnnotation;
 import hu.bme.mit.gamma.statechart.phase.History;
 import hu.bme.mit.gamma.statechart.phase.MissionPhaseAnnotation;
 import hu.bme.mit.gamma.statechart.phase.MissionPhaseStateAnnotation;
-import hu.bme.mit.gamma.statechart.phase.PhaseModelPackage;
 import hu.bme.mit.gamma.statechart.statechart.AbstractTransition;
 import hu.bme.mit.gamma.statechart.statechart.AnyPortEventReference;
 import hu.bme.mit.gamma.statechart.statechart.AsynchronousStatechartDefinition;
@@ -3996,13 +3994,12 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 		return new ArrayList<T>(contents);
 	}
 	
-	public static boolean isContractOrMissionPhaseStatechart(Component component) {
+	public static boolean isContractStatechart(Component component) {
 		if (!(component instanceof StatechartDefinition statechart)) {
 			return false;
 		}
-		List<EPackage> packages = List.of(ContractModelPackage.eINSTANCE, PhaseModelPackage.eINSTANCE);
 		return ecoreUtil.getAllContentsOfType(statechart, EObject.class).stream()
-				.anyMatch(it -> packages.contains(it.eClass().getEPackage()));
+				.anyMatch(it -> it.eClass().getEPackage() == ContractModelPackage.eINSTANCE);
 	}
 	
 	public static boolean isUnguardedTimedTransition(Transition transition) {

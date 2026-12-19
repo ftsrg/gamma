@@ -77,7 +77,8 @@ class ComponentHierarchyCopier {
 
 	/**
 	 * Returns the given package and the packages of the components the components of the given package
-	 * (transitively) depend on via component instances and supertypes.
+	 * (transitively) depend on via component instances (also the ones in the mission phase annotations of
+	 * statecharts) and supertypes.
 	 */
 	def Set<Package> getComponentHierarchyPackages(Package gammaPackage) {
 		val packages = <Package>newLinkedHashSet(gammaPackage)
@@ -94,6 +95,8 @@ class ComponentHierarchyCopier {
 				} catch (IllegalArgumentException e) {
 					// Not known component kind
 				}
+				// Instances outside the composite structure, e.g., in the mission phase annotations of statecharts
+				dependencies += component.getAllContentsOfType(ComponentInstance).map[it.typeOrNull].filterNull
 				for (dependency : dependencies) {
 					val dependencyPackage = dependency.containingPackage
 					if (dependencyPackage !== null) {

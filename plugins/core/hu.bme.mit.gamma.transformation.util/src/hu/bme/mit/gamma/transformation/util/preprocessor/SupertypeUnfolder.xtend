@@ -19,6 +19,8 @@ import hu.bme.mit.gamma.statechart.composite.CompositeModelPackage
 import hu.bme.mit.gamma.statechart.interface_.Component
 import hu.bme.mit.gamma.statechart.interface_.InterfaceModelPackage
 import hu.bme.mit.gamma.statechart.interface_.Package
+import hu.bme.mit.gamma.statechart.phase.InstanceVariableReference
+import hu.bme.mit.gamma.statechart.phase.PhaseModelPackage
 import hu.bme.mit.gamma.statechart.statechart.StatechartModelPackage
 import hu.bme.mit.gamma.util.GammaEcoreUtil
 import java.util.Collections
@@ -63,8 +65,9 @@ import static extension hu.bme.mit.gamma.statechart.derivedfeatures.StatechartMo
  * </ul>
  * References to the inherited elements of a subtype via component instances are retargeted, too, if the
  * subtype is unfolded by the same unfolder, e.g., references in instance port references (in port bindings and
- * channels), in component instance references (in execution lists) and in component instance element references
- * (e.g., in property packages, see {@link #retargetReferences(EObject, Component)}).
+ * channels), in component instance references (in execution lists), in component instance element references
+ * (e.g., in property packages, see {@link #retargetReferences(EObject, Component)}) and in instance variable
+ * references (in the variable bindings of mission phase annotations).
  */
 class SupertypeUnfolder {
 	//
@@ -154,6 +157,16 @@ class SupertypeUnfolder {
 		return copies.get(gammaPackage)
 	}
 	
+	/**
+	 * Returns the unfolded copy of the given component, see {@link #unfoldCopy(Package)}.
+	 */
+	def Component unfoldCopy(Component component) {
+		val gammaPackage = component.containingPackage
+		val index = gammaPackage.components.indexOf(component)
+		checkState(index >= 0, component.name + " is not contained by a package")
+		return gammaPackage.unfoldCopy.components.get(index)
+	}
+	
 
 	// Copying the inherited elements
 
@@ -241,8 +254,8 @@ class SupertypeUnfolder {
 					component.name + " are not of the same kind")
 			checkState(!(component instanceof AsynchronousAdapter),
 					"Adapters cannot take part in inheritance: " + component.name)
-			checkState(!component.contractOrMissionPhaseStatechart,
-					"Contract and mission phase statecharts cannot take part in inheritance: " + component.name)
+			checkState(!component.contractStatechart,
+					"Contract statecharts cannot take part in inheritance: " + component.name)
 		}
 	}
 
@@ -322,6 +335,11 @@ class SupertypeUnfolder {
 			val instance = object.instance
 			if (instance !== null) {
 				return trace.get(instance.lastInstance.typeOrNull, value) // Element of the last instance
+			}
+		}
+		else if (object instanceof InstanceVariableReference) { // In the mission phase annotations of statecharts
+			if (reference != PhaseModelPackage.Literals.INSTANCE_VARIABLE_REFERENCE__INSTANCE) {
+				return trace.get(object.instance.typeOrNull, value) // Variable of the instance
 			}
 		}
 		else {

@@ -33,9 +33,21 @@ public class TestGenerationHandler extends TaskHandler {
 	}
 	
 	public void execute(TestGeneration testGeneration, String packageName) throws IOException {
+		execute(testGeneration, packageName, null);
+	}
+	
+	/**
+	 * Generates the test into the given target folder (absolute path), or if it is null, into the one specified
+	 * by the task (or its default).
+	 */
+	public void execute(TestGeneration testGeneration, String packageName,
+			String targetFolderUri) throws IOException {
 		// Setting target folder
 		setProjectLocation(testGeneration); // Before the target folder
 		setTargetFolder(testGeneration);
+		if (targetFolderUri != null) {
+			this.targetFolderUri = targetFolderUri; // Overriding the one of the task
+		}
 		setTestGeneration(testGeneration, packageName);
 		//
 		checkArgument(testGeneration.getProgrammingLanguages().size() == 1, 

@@ -82,9 +82,10 @@ public class AdaptiveContractTestGenerationHandler extends TaskHandler {
 		setAdaptiveContractTestGeneration(testGeneration);
 
 		AnalysisModelTransformation modelTransformation = testGeneration.getModelTransformation();
-		AnalysisLanguage analysisLanguage = modelTransformation.getLanguages().get(0);
 		AnalysisModelTransformationHandler handler = new AnalysisModelTransformationHandler(file);
 		handler.execute(modelTransformation);
+		// After the execution, as it resolves the 'smart' languages
+		AnalysisLanguage analysisLanguage = modelTransformation.getLanguages().get(0);
 
 		String plainFileName = modelTransformation.getFileName().get(0);
 		

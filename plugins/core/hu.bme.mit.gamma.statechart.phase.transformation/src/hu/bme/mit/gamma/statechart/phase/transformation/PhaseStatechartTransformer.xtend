@@ -10,9 +10,11 @@
  ********************************************************************************/
 package hu.bme.mit.gamma.statechart.phase.transformation
 
+import hu.bme.mit.gamma.expression.model.Expression
 import hu.bme.mit.gamma.expression.util.ArgumentInliner
 import hu.bme.mit.gamma.statechart.composite.ComponentInstance
 import hu.bme.mit.gamma.statechart.composite.PortBinding
+import hu.bme.mit.gamma.statechart.interface_.Package
 import hu.bme.mit.gamma.statechart.phase.History
 import hu.bme.mit.gamma.statechart.phase.MissionPhaseStateAnnotation
 import hu.bme.mit.gamma.statechart.phase.VariableBinding
@@ -32,6 +34,7 @@ import static extension java.lang.Math.abs
 class PhaseStatechartTransformer {
 	
 	protected final StatechartDefinition statechart
+	protected final List<? extends Expression> arguments // Bound to the first parameters of the statechart
 	
 	protected final extension ArgumentInliner argumentInliner = ArgumentInliner.INSTANCE
 	protected final extension GammaEcoreUtil ecoreUtil = GammaEcoreUtil.INSTANCE
@@ -53,14 +56,27 @@ class PhaseStatechartTransformer {
 		
 		val state = statechart.createRegionWithState("_", "__", "___")
 		state.annotations += phaseStateAnnotation
+		this.arguments = #[]
 	}
 	
 	new(StatechartDefinition statechart) {
+		this(statechart, #[])
+	}
+	
+	/**
+	 * The given arguments are bound to the first parameters of the statechart: these parameters are inlined, i.e.,
+	 * their references are replaced by the arguments, and removed from the generated phase statechart, whereas
+	 * the remaining parameters (if any) are kept.
+	 */
+	new(StatechartDefinition statechart, List<? extends Expression> arguments) {
 		// No cloning to save resources, we process the original model
 		this.statechart = statechart
+		this.arguments = arguments
 	}
 	
 	def execute() {
+		statechart.bindParameters(arguments) // Also in the arguments of the instances in the annotations
+		
 		val checkedAnnotations = newHashSet
 		var annotations = statechart.allMissionPhaseStateAnnotations
 		while (!checkedAnnotations.containsAll(annotations)) {
@@ -154,10 +170,28 @@ class PhaseStatechartTransformer {
 		statechart.variableDeclarations += variableCopy
 	}
 	
+	private def void bindParameters(StatechartDefinition statechart, List<? extends Expression> arguments) {
+		if (arguments.empty) {
+			return
+		}
+		val parameters = statechart.parameterDeclarations
+		checkState(arguments.size <= parameters.size, "Too many arguments are given for " + statechart.name)
+		val boundParameters = parameters.take(arguments.size).toList
+		boundParameters.inlineParamaters(arguments) // Clones the arguments
+		// The declarations referenced by the arguments (e.g., constants) must be imported
+		val _package = statechart.containingPackage
+		val importablePackages = arguments.map[it.importableDeclarationPackages].flatten.filter(Package)
+		for (importablePackage : importablePackages.reject[it === _package || _package.imports.contains(it)]
+				.toSet) {
+			_package.imports += importablePackage
+		}
+		parameters -= boundParameters
+	}
+	
 	private def void inlineParameters(
 				ComponentInstance instance, StatechartDefinition inlineableStatechart) {
 		val parameters = inlineableStatechart.parameterDeclarations
-		val arguments = instance.arguments
+		val arguments = parameters.getAllArguments(instance.arguments) // Default arguments are also inlined
 		parameters.inlineParamaters(arguments)
 	}
 	
@@ -169,7 +203,7 @@ class PhaseStatechartTransformer {
 		val inlineableRegions = inlineableStatechart.regions
 		for (inlineableRegion : inlineableRegions) {
 			val newEntryState = history.createEntryState
-			newEntryState.name = history.getName(instance)
+			newEntryState.name = history.entryStateName // Suffixed with the name of the instance below
 			val oldEntryState = inlineableRegion.entryState
 			inlineableRegion.stateNodes += newEntryState
 			newEntryState.changeAndDelete(oldEntryState, inlineableStatechart)

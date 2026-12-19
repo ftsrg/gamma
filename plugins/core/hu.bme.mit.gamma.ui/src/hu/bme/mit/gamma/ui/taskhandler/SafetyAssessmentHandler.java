@@ -238,6 +238,10 @@ public abstract class SafetyAssessmentHandler extends TaskHandler {
 	private void fixXsapBug(String extendedSmvPath, FaultExtensionInstructions faultExtensionInstructions) throws FileNotFoundException {
 		File extendedSmvFile = new File(extendedSmvPath);
 		StringBuilder fixedExtendedSmvModel = new StringBuilder(8195);
+		if (faultExtensionInstructions == null) { // Plain fei file: the affected elements are unknown
+			logger.log(Level.WARNING, "The 'next' expressions of the extended SMV model cannot be fixed "
+					+ "without a fault extension instructions model (only a fei file is specified)");
+		}
 		
 		try (Scanner scanner = new Scanner(extendedSmvFile)) {
 			while (scanner.hasNext()) {
@@ -245,7 +249,7 @@ public abstract class SafetyAssessmentHandler extends TaskHandler {
 				if (line.startsWith("MODULE main_#Extended")) { // Issue #n/a
 					fixedExtendedSmvModel.append("MODULE main");
 				}
-				else if (line.contains("next(")) { // Issue #954
+				else if (line.contains("next(") && faultExtensionInstructions != null) { // Issue #954
 					String fixedLine = line;
 					
 					for (FaultSlice slice : faultExtensionInstructions.getFaultSlices()) {

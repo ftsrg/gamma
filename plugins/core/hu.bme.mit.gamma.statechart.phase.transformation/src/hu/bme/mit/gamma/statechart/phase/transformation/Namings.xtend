@@ -16,16 +16,20 @@ import hu.bme.mit.gamma.statechart.phase.History
 
 class Namings {
 	
-	static def getName(History history, ComponentInstance instance) {
+	/**
+	 * Returns the name of the entry state of the inlined regions, which is suffixed with the name of the instance
+	 * (see {@link #getName(NamedElement, ComponentInstance)}) together with the other inlined state nodes.
+	 */
+	static def getEntryStateName(History history) {
 		switch (history) {
 			case NO_HISTORY: {
-				return "InitOf" + instance.name
+				return "Init"
 			}
 			case SHALLOW_HISTORY : {
-				return "ShallowHistoryInitOf" + instance.name
+				return "ShallowHistoryInit"
 			}
 			case DEEP_HISTORY : {
-				return "DeepHistoryInitOf" + instance.name
+				return "DeepHistoryInit"
 			}
 			default:
 				throw new IllegalArgumentException("Not known history: " + history)

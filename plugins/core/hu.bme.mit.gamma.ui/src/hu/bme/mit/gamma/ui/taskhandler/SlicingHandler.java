@@ -77,9 +77,9 @@ public class SlicingHandler extends TaskHandler  {
 			String targetFolder = platformUri.substring(
 				(File.separator + file.getProject().getName() + File.separator).length());
 			targetFolders.add(targetFolder);
-			// Setting the attribute, the target folder is a RELATIVE path now from the project
-			targetFolderUri = URI.decode(projectLocation + File.separator + targetFolders.get(0));
 		}
+		// Setting the attribute, the target folder is a RELATIVE path now from the project
+		targetFolderUri = URI.decode(projectLocation + File.separator + targetFolders.get(0));
 	}
 	
 }

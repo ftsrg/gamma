@@ -122,6 +122,7 @@ public class TraceReplayModelGenerationHandler extends TaskHandler {
 			
 			List<Expression> arguments = executionTrace.getArguments();
 			List<AnalysisLanguage> analysisLanguages = modelGeneration.getAnalysisLanguages();
+			setSmartAnalysisLanguages(analysisLanguages);
 			for (AnalysisLanguage language : analysisLanguages) {
 				String analysisFileName = fileName.get(0) + "-" + language.toString() + "-" + i;
 				

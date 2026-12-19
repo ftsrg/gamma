@@ -22,6 +22,8 @@ import hu.bme.mit.gamma.genmodel.model.EventPriorityTransformation
 import hu.bme.mit.gamma.genmodel.model.FmeaTableGeneration
 import hu.bme.mit.gamma.genmodel.model.GenModel
 import hu.bme.mit.gamma.genmodel.model.InterfaceMapping
+import hu.bme.mit.gamma.genmodel.model.ModelMutation
+import hu.bme.mit.gamma.genmodel.model.MutationBasedTestGeneration
 import hu.bme.mit.gamma.genmodel.model.OrchestratingConstraint
 import hu.bme.mit.gamma.genmodel.model.PhaseStatechartGeneration
 import hu.bme.mit.gamma.genmodel.model.RegionDecomposition
@@ -90,6 +92,16 @@ class GenModelValidator extends AbstractGenModelValidator {
 	@Check
 	def checkTasks(SemanticDiff semanticDiff) {
 		handleValidationResultMessage(genmodelValidator.checkTasks(semanticDiff))
+	}
+	
+	@Check
+	def checkMutatedModel(ModelMutation modelMutation) {
+		handleValidationResultMessage(genmodelValidator.checkMutatedModel(modelMutation))
+	}
+	
+	@Check
+	def checkMutatedModel(MutationBasedTestGeneration testGeneration) {
+		handleValidationResultMessage(genmodelValidator.checkMutatedModel(testGeneration))
 	}
 	
 	@Check
