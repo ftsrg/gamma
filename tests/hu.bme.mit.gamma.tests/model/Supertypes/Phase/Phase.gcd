@@ -1,0 +1,66 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+// Component inlined by the phases: a parameter, a port, a variable, a region and a transition (all inherited)
+@TransitionPriority = order-based
+abstract statechart BaseDevice(k : integer) [
+	port Execute : requires Execute
+] {
+	var count : integer
+
+	region main {
+		initial IMain
+		state Idle
+	}
+
+	transition from IMain to Idle
+	transition from Idle to Idle when Execute.^execute / count := count + k;
+}
+
+// Subtype of the inlined component: an own variable and an own transition referring to the inherited elements
+@TransitionPriority = order-based
+statechart Device [
+] extends BaseDevice {
+	var big : boolean
+
+	transition from Idle to Idle when Execute.^execute [count > 10] /
+		big := true;
+		raise Execute.result(count);
+}
+
+// Abstract phase statechart: the phase annotation of the inherited state binds an inherited port and variable
+// of the phase statechart to an inherited port and variable of the subtype instance
+@TransitionPriority = order-based
+abstract statechart BaseMission [
+	port Execute : requires Execute
+] {
+	var counter : integer
+
+	region main {
+		initial IMain
+		@Phase = [
+			no-history component device : Device(2) {
+				bind Execute -> device.Execute
+				tie counter -> device.count
+			}
+		]
+		state Working
+	}
+
+	transition from IMain to Working
+}
+
+// Phase statechart subtype: an own parameter and an own region referring to the inherited elements
+@TransitionPriority = order-based
+statechart Mission(limit : integer) [
+] extends BaseMission {
+	region monitor {
+		initial IMonitor
+		state Below
+		state Above
+	}
+
+	transition from IMonitor to Below
+	transition from Below to Above when Execute.^execute [counter > limit]
+}

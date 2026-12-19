@@ -1,0 +1,7 @@
+import "Phase/Phase.gcd"
+
+// The supertypes of the phase statechart and the inlined component are unfolded before the phase generation
+phase-statechart {
+	statechart : Mission(3)
+	file : "PhaseMission"
+}
