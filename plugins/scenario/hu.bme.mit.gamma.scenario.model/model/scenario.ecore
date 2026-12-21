@@ -20,8 +20,8 @@
     <eStructuralFeatures xsi:type="ecore:EReference" name="fragment" lowerBound="1"
         eType="#//Fragment" containment="true"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="Occurrence" abstract="true"/>
-  <eClassifiers xsi:type="ecore:EClass" name="Fragment">
+  <eClassifiers xsi:type="ecore:EClass" name="Occurrence" abstract="true" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element"/>
+  <eClassifiers xsi:type="ecore:EClass" name="Fragment" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="interactions" lowerBound="1"
         upperBound="-1" eType="#//Occurrence" containment="true"/>
   </eClassifiers>
@@ -71,7 +71,7 @@
     <eStructuralFeatures xsi:type="ecore:EReference" name="deterministicOccurrence"
         lowerBound="1" eType="#//DeterministicOccurrence" containment="true"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="Annotation" abstract="true"/>
+  <eClassifiers xsi:type="ecore:EClass" name="Annotation" abstract="true" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element"/>
   <eClassifiers xsi:type="ecore:EClass" name="WaitAnnotation" eSuperTypes="#//Annotation">
     <eStructuralFeatures xsi:type="ecore:EReference" name="minimum" lowerBound="1"
         eType="ecore:EClass ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Expression"
@@ -92,7 +92,7 @@
   </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="NegStrictAnnotation" eSuperTypes="#//Annotation"/>
   <eClassifiers xsi:type="ecore:EClass" name="NegPermissiveAnnotation" eSuperTypes="#//Annotation"/>
-  <eClassifiers xsi:type="ecore:EClass" name="InitialBlock">
+  <eClassifiers xsi:type="ecore:EClass" name="InitialBlock" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="interactions" lowerBound="1"
         upperBound="-1" eType="#//DeterministicOccurrence" containment="true"/>
   </eClassifiers>

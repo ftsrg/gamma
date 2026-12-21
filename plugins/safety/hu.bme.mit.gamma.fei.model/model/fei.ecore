@@ -28,7 +28,7 @@
     <eStructuralFeatures xsi:type="ecore:EReference" name="probability" eType="ecore:EClass ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Expression"
         containment="true"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="Effect" abstract="true">
+  <eClassifiers xsi:type="ecore:EClass" name="Effect" abstract="true" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="input" eType="ecore:EClass ../../hu.bme.mit.gamma.statechart.model/model/composite.ecore#//ComponentInstanceElementReferenceExpression"
         containment="true"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="varout" eType="ecore:EClass ../../hu.bme.mit.gamma.statechart.model/model/composite.ecore#//ComponentInstanceElementReferenceExpression"
@@ -104,7 +104,7 @@
   <eClassifiers xsi:type="ecore:EClass" name="DeltaOutEffect" eSuperTypes="#//DeltaEffect #//TermReferenceSpecificEffect"/>
   <eClassifiers xsi:type="ecore:EClass" name="DeltaInRandomEffect" eSuperTypes="#//DeltaEffect #//TermReferenceSpecificEffect"/>
   <eClassifiers xsi:type="ecore:EClass" name="DeltaInErroneousEffect" eSuperTypes="#//DeltaEffect #//TermReferenceSpecificEffect"/>
-  <eClassifiers xsi:type="ecore:EClass" name="Template" abstract="true"/>
+  <eClassifiers xsi:type="ecore:EClass" name="Template" abstract="true" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element"/>
   <eClassifiers xsi:type="ecore:EClass" name="SelfFixTemplate" eSuperTypes="#//Template">
     <eStructuralFeatures xsi:type="ecore:EReference" name="selfFixEvent" eType="ecore:EClass ../../hu.bme.mit.gamma.statechart.model/model/composite.ecore#//ComponentInstanceEventReferenceExpression"
         containment="true"/>
@@ -113,11 +113,11 @@
     <eLiterals name="PERMANENT"/>
     <eLiterals name="TRANSIENT" value="1"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="GlobalDynamics">
+  <eClassifiers xsi:type="ecore:EClass" name="GlobalDynamics" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="transitions" upperBound="-1"
         eType="#//FaultTransition" containment="true"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="FaultTransition">
+  <eClassifiers xsi:type="ecore:EClass" name="FaultTransition" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="source" lowerBound="1"
         eType="#//FaultModeStateReference" containment="true"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="target" lowerBound="1"
@@ -127,12 +127,12 @@
     <eStructuralFeatures xsi:type="ecore:EReference" name="guard" eType="ecore:EClass ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Expression"
         containment="true"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="FaultTransitionTrigger">
+  <eClassifiers xsi:type="ecore:EClass" name="FaultTransitionTrigger" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="faultMode" lowerBound="1"
         eType="#//FaultMode"/>
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="event" lowerBound="1" eType="#//FaultEvent"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="FaultModeStateReference">
+  <eClassifiers xsi:type="ecore:EClass" name="FaultModeStateReference" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="faultMode" eType="#//FaultMode"/>
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="state" lowerBound="1" eType="#//FaultModeState"/>
   </eClassifiers>
@@ -144,7 +144,7 @@
     <eLiterals name="FAILURE"/>
     <eLiterals name="SELF_FIX" value="1"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="CommonCauses">
+  <eClassifiers xsi:type="ecore:EClass" name="CommonCauses" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="commonCauses" lowerBound="1"
         upperBound="-1" eType="#//CommonCause" containment="true"/>
   </eClassifiers>
@@ -154,11 +154,11 @@
     <eStructuralFeatures xsi:type="ecore:EReference" name="modes" lowerBound="1" upperBound="-1"
         eType="#//CommonCauseMode" containment="true"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="CommonCauseProbability">
+  <eClassifiers xsi:type="ecore:EClass" name="CommonCauseProbability" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="value" lowerBound="1" eType="ecore:EClass ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Expression"
         containment="true"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="CommonCauseMode">
+  <eClassifiers xsi:type="ecore:EClass" name="CommonCauseMode" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="faultSlice" lowerBound="1"
         eType="#//FaultSlice"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="faultMode" lowerBound="1"
@@ -166,7 +166,7 @@
     <eStructuralFeatures xsi:type="ecore:EReference" name="range" eType="#//CommonCauseRange"
         containment="true"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="CommonCauseRange">
+  <eClassifiers xsi:type="ecore:EClass" name="CommonCauseRange" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="lowerBound" eType="ecore:EClass ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Expression"
         containment="true"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="higherBound" eType="ecore:EClass ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Expression"

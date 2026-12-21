@@ -322,6 +322,7 @@ InternalTransition returns InternalTransition:
 
 Transition returns Transition:
 	(annotations+=TransitionAnnotation)*
+	(override?='override')? // Overrides the inherited transitions with the same source, trigger and guard
 	'transition' ('(' priority=INTEGER ')')?
 	'from' sourceState=[StateNode] 'to' targetState=[StateNode]
 	('when' trigger=Trigger)?

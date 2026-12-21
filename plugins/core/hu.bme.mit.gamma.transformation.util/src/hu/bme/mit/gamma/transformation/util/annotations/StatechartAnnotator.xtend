@@ -18,6 +18,7 @@ import hu.bme.mit.gamma.action.model.IfStatement
 import hu.bme.mit.gamma.action.model.SwitchStatement
 import hu.bme.mit.gamma.expression.model.BooleanTypeDefinition
 import hu.bme.mit.gamma.expression.model.DirectReferenceExpression
+import hu.bme.mit.gamma.expression.model.Element
 import hu.bme.mit.gamma.expression.model.Expression
 import hu.bme.mit.gamma.expression.model.ExpressionModelFactory
 import hu.bme.mit.gamma.expression.model.ParameterDeclaration
@@ -138,7 +139,7 @@ class StatechartAnnotator {
 	
 	protected final Map<ValueDeclaration, /* Original declaration whose def is marked */
 		VariableDeclaration /* Variable storing the id of the last def */> defVariables = newHashMap
-	protected final Map<EObject, /* Def */ DefVariableId> defIds = newHashMap
+	protected final Map<Element, /* Def */ DefVariableId> defIds = newHashMap
 	protected final Map<ReferenceExpression, /* Use */
 		VariableDeclaration /* Storing the id of the read def */> useVariables = newHashMap
 	protected final Map<ReferenceExpression, /* Use */ DefUseVariablePair> defUseVariablePairs = newHashMap
@@ -149,7 +150,7 @@ class StatechartAnnotator {
 	protected DataflowCoverageCriterion INTERACTION_DATAFLOW_COVERAGE_CRITERION
 	protected final Set<Port> interactionDataflowCoverablePorts = newHashSet
 	
-	protected final Map<EObject, /* Def */ DefVariableId> interactionDefIds = newHashMap
+	protected final Map<Element, /* Def */ DefVariableId> interactionDefIds = newHashMap
 	protected final Map<ReferenceExpression, /* Use */
 		VariableDeclaration /* Storing the id of the read def */> interactionUseVariables = newHashMap
 	protected final Map<ReferenceExpression, /* Use */ DefUseVariablePair> interactionDefUseVariablePairs = newHashMap
@@ -743,8 +744,8 @@ class StatechartAnnotator {
 	
 	// Data-flow coverage - utility methods for both dataflows
 	
-	protected def void saveDefId(EObject definition, ValueDeclaration defVariable,
-			Map<EObject, DefVariableId> defIds, long defId) {
+	protected def void saveDefId(Element definition, ValueDeclaration defVariable,
+			Map<Element, DefVariableId> defIds, long defId) {
 		if (!defIds.containsKey(definition)) {
 			defIds += definition -> new DefVariableId(defVariable, defId)
 		}
@@ -1119,7 +1120,7 @@ class StatechartAnnotator {
 	
 	// Def-use connector
 	
-	protected def connectDefUses(Map<EObject, DefVariableId> defIds,
+	protected def connectDefUses(Map<Element, DefVariableId> defIds,
 			Map<ReferenceExpression, DefUseVariablePair> defUseVariablePairs) {
 		val variableIds = newHashMap
 		

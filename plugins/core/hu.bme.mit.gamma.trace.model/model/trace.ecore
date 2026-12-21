@@ -15,14 +15,14 @@
     <eStructuralFeatures xsi:type="ecore:EReference" name="cycle" eType="#//Cycle"
         containment="true"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="Step">
+  <eClassifiers xsi:type="ecore:EClass" name="Step" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="actions" upperBound="-1"
         eType="#//Act" containment="true"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="asserts" upperBound="-1"
         eType="ecore:EClass ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Expression"
         containment="true"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="Act" abstract="true"/>
+  <eClassifiers xsi:type="ecore:EClass" name="Act" abstract="true" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element"/>
   <eClassifiers xsi:type="ecore:EClass" name="RaiseEventAct" eSuperTypes="#//Act ../../hu.bme.mit.gamma.statechart.model/model/statechart.ecore#//RaiseEventAction"/>
   <eClassifiers xsi:type="ecore:EClass" name="TimeElapse" eSuperTypes="#//Act">
     <eStructuralFeatures xsi:type="ecore:EReference" name="elapsedTime" lowerBound="1"
@@ -42,12 +42,12 @@
     <eStructuralFeatures xsi:type="ecore:EReference" name="rhs" lowerBound="1" eType="ecore:EClass ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Expression"
         containment="true"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="Cycle">
+  <eClassifiers xsi:type="ecore:EClass" name="Cycle" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="steps" upperBound="-1"
         eType="#//Step" containment="true"/>
   </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="Reset" eSuperTypes="#//Act"/>
-  <eClassifiers xsi:type="ecore:EClass" name="ExecutionTraceAnnotation" abstract="true"/>
+  <eClassifiers xsi:type="ecore:EClass" name="ExecutionTraceAnnotation" abstract="true" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element"/>
   <eClassifiers xsi:type="ecore:EClass" name="ExecutionTraceAllowedWaitingAnnotation"
       eSuperTypes="#//ExecutionTraceAnnotation">
     <eStructuralFeatures xsi:type="ecore:EReference" name="lowerLimit" eType="ecore:EClass ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Expression"

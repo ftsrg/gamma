@@ -12,6 +12,7 @@ Bundle-Vendor: BME-FTSRG
 Bundle-Localization: plugin
 Bundle-RequiredExecutionEnvironment: JavaSE-21
 Export-Package: hu.bme.mit.gamma.xsts.derivedfeatures,
+ hu.bme.mit.gamma.xsts.interpreter,
  hu.bme.mit.gamma.xsts.model,
  hu.bme.mit.gamma.xsts.model.impl,
  hu.bme.mit.gamma.xsts.model.util,

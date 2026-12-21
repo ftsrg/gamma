@@ -141,6 +141,11 @@ public class StatechartLanguageValidator extends AbstractStatechartLanguageValid
 	}
 
 	@Check
+	public void checkTransitionOverride(Transition transition) {
+		handleValidationResultMessage(statechartModelValidator.checkTransitionOverride(transition));
+	}
+
+	@Check
 	public void checkComponentInstanceType(ComponentInstance instance) {
 		handleValidationResultMessage(statechartModelValidator.checkComponentInstanceType(instance));
 	}

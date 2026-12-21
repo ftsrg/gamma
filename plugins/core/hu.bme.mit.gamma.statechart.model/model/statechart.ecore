@@ -80,6 +80,8 @@
   <eClassifiers xsi:type="ecore:EClass" name="InitialState" eSuperTypes="#//EntryState"/>
   <eClassifiers xsi:type="ecore:EClass" name="AbstractTransition" abstract="true"
       eSuperTypes="composite.ecore#//PrioritizedElement">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="override" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean"
+        defaultValueLiteral="false"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="trigger" eType="ecore:EClass interface.ecore#//Trigger"
         containment="true"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="guard" eType="ecore:EClass ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Expression"
@@ -143,7 +145,7 @@
   <eClassifiers xsi:type="ecore:EEnum" name="UnaryType">
     <eLiterals name="NOT" literal="NOT"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="CompositeElement" abstract="true">
+  <eClassifiers xsi:type="ecore:EClass" name="CompositeElement" abstract="true" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="regions" upperBound="-1"
         eType="#//Region" containment="true"/>
   </eClassifiers>
@@ -159,8 +161,9 @@
   <eClassifiers xsi:type="ecore:EClass" name="RunUponExternalEventOrInternalTimeoutAnnotation"
       eSuperTypes="#//StatechartAnnotation"/>
   <eClassifiers xsi:type="ecore:EClass" name="IncompleteStatechartAnnotation" eSuperTypes="#//StatechartAnnotation"/>
-  <eClassifiers xsi:type="ecore:EClass" name="StateAnnotation" abstract="true"/>
-  <eClassifiers xsi:type="ecore:EClass" name="TransitionAnnotation" abstract="true"/>
+  <eClassifiers xsi:type="ecore:EClass" name="StateAnnotation" abstract="true" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element"/>
+  <eClassifiers xsi:type="ecore:EClass" name="TransitionAnnotation" abstract="true"
+      eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element"/>
   <eClassifiers xsi:type="ecore:EClass" name="TransitionIdAnnotation" eSuperTypes="#//TransitionAnnotation ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//NamedElement"/>
   <eClassifiers xsi:type="ecore:EClass" name="CoverageAvoidanceAnnotation" eSuperTypes="#//StateAnnotation #//TransitionAnnotation"/>
   <eClassifiers xsi:type="ecore:EClass" name="TimeoutReferenceExpression" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//ReferenceExpression">

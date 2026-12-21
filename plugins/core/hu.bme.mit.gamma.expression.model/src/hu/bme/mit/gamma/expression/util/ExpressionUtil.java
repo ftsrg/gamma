@@ -789,8 +789,14 @@ public class ExpressionUtil {
 		Expression lowerBound = type.getLowerBound();
 		Expression upperBound = type.getUpperBound();
 		
-		if (lowerBound == null || lowerBound instanceof InfinityExpression) {
-			if (upperBound == null || upperBound instanceof InfinityExpression) {
+		// Infinite bounds can also be wrapped, e.g., -inf is a unary minus expression
+		boolean isLowerInfinity = lowerBound == null ||
+				ecoreUtil.isOrContainsType(lowerBound, InfinityExpression.class);
+		boolean isUpperInfinity = upperBound == null ||
+				ecoreUtil.isOrContainsType(upperBound, InfinityExpression.class);
+
+		if (isLowerInfinity) {
+			if (isUpperInfinity) {
 				return createLiteralZero();
 			}
 			return wrapIntoMultiply(

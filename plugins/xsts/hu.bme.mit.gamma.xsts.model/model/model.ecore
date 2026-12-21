@@ -30,7 +30,7 @@
     <eStructuralFeatures xsi:type="ecore:EReference" name="outEventTransition" lowerBound="1"
         eType="#//XTransition" containment="true"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="XTransition">
+  <eClassifiers xsi:type="ecore:EClass" name="XTransition" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="reads" upperBound="-1"
         eType="ecore:EClass ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//VariableDeclaration"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="writes" upperBound="-1"
@@ -42,7 +42,7 @@
     <eStructuralFeatures xsi:type="ecore:EReference" name="primedVariable" lowerBound="1"
         eType="ecore:EClass ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//VariableDeclaration"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="VariableGroup">
+  <eClassifiers xsi:type="ecore:EClass" name="VariableGroup" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="parentGroup" eType="#//VariableGroup"
         eOpposite="#//VariableGroup/containedGroups"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="containedGroups" upperBound="-1"
@@ -52,12 +52,12 @@
     <eStructuralFeatures xsi:type="ecore:EReference" name="variables" upperBound="-1"
         eType="ecore:EClass ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//VariableDeclaration"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="GroupAnnotation" abstract="true"/>
+  <eClassifiers xsi:type="ecore:EClass" name="GroupAnnotation" abstract="true" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element"/>
   <eClassifiers xsi:type="ecore:EClass" name="RegionGroup" eSuperTypes="#//GroupAnnotation"/>
   <eClassifiers xsi:type="ecore:EClass" name="EventGroup" abstract="true" eSuperTypes="#//GroupAnnotation"/>
   <eClassifiers xsi:type="ecore:EClass" name="ComponentGroup" eSuperTypes="#//GroupAnnotation"/>
   <eClassifiers xsi:type="ecore:EClass" name="PlainVariableGroup" eSuperTypes="#//GroupAnnotation"/>
-  <eClassifiers xsi:type="ecore:EClass" name="Action" abstract="true">
+  <eClassifiers xsi:type="ecore:EClass" name="Action" abstract="true" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="annotations" upperBound="-1"
         eType="#//ActionAnnotation" containment="true"/>
   </eClassifiers>
@@ -158,10 +158,10 @@
     <eStructuralFeatures xsi:type="ecore:EReference" name="lhs" lowerBound="1" eType="ecore:EClass ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//ReferenceExpression"
         containment="true"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="XstsAnnotation" abstract="true"/>
+  <eClassifiers xsi:type="ecore:EClass" name="XstsAnnotation" abstract="true" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element"/>
   <eClassifiers xsi:type="ecore:EClass" name="SynchronousSystemAnnotation" eSuperTypes="#//XstsAnnotation"/>
   <eClassifiers xsi:type="ecore:EClass" name="AsynchronousSystemAnnotation" eSuperTypes="#//XstsAnnotation"/>
-  <eClassifiers xsi:type="ecore:EClass" name="ActionAnnotation" abstract="true"/>
+  <eClassifiers xsi:type="ecore:EClass" name="ActionAnnotation" abstract="true" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element"/>
   <eClassifiers xsi:type="ecore:EClass" name="InvariantAnnotation" abstract="true"
       eSuperTypes="#//ActionAnnotation"/>
   <eClassifiers xsi:type="ecore:EClass" name="EnvironmentalInvariantAnnotation" eSuperTypes="#//InvariantAnnotation"/>

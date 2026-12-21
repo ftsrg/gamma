@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ecore:EPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore" name="model" nsURI="http://www.mit.bme.hu/gamma/genmodel/Model" nsPrefix="hu.bme.mit.gamma.yakindu.genmodel">
-  <eClassifiers xsi:type="ecore:EClass" name="GenModel">
+  <eClassifiers xsi:type="ecore:EClass" name="GenModel" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="statechartImports" upperBound="-1"
         eType="ecore:EClass http://www.eclipse.org/emf/2002/Ecore#//EObject"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="packageImports" upperBound="-1"
@@ -17,7 +17,7 @@
     <eStructuralFeatures xsi:type="ecore:EReference" name="tasks" upperBound="-1"
         eType="#//Task" containment="true"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="Task" abstract="true">
+  <eClassifiers xsi:type="ecore:EClass" name="Task" abstract="true" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="fileName" unique="false"
         upperBound="-1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="fileName2" unique="false"
@@ -74,7 +74,7 @@
     <eLiterals name="EXECUTE_ENTRY_ACTIONS" literal="EXECUTE_ENTRY_ACTIONS"/>
     <eLiterals name="SKIP_ENTRY_ACTIONS" value="1"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="InterfaceMapping">
+  <eClassifiers xsi:type="ecore:EClass" name="InterfaceMapping" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="realizationMode" lowerBound="1"
         eType="ecore:EEnum ../../hu.bme.mit.gamma.statechart.model/model/interface.ecore#//RealizationMode"
         defaultValueLiteral="PROVIDED"/>
@@ -85,7 +85,7 @@
     <eStructuralFeatures xsi:type="ecore:EReference" name="eventMappings" upperBound="-1"
         eType="#//EventMapping" containment="true"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="EventMapping">
+  <eClassifiers xsi:type="ecore:EClass" name="EventMapping" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="yakinduEvent" lowerBound="1"
         eType="ecore:EClass http://www.eclipse.org/emf/2002/Ecore#//EObject"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="gammaEvent" lowerBound="1"
@@ -142,7 +142,7 @@
       eSuperTypes="#//Coverage"/>
   <eClassifiers xsi:type="ecore:EClass" name="OrthogonalLeafStateCombinationCoverage"
       eSuperTypes="#//Coverage"/>
-  <eClassifiers xsi:type="ecore:EClass" name="Coverage" abstract="true">
+  <eClassifiers xsi:type="ecore:EClass" name="Coverage" abstract="true" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="include" upperBound="-1"
         eType="ecore:EClass ../../hu.bme.mit.gamma.statechart.model/model/composite.ecore#//ComponentInstanceReferenceExpression"
         containment="true"/>
@@ -178,7 +178,7 @@
     <eLiterals name="STATES_AND_EVENTS" value="1"/>
     <eLiterals name="EVENTS" value="2"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="Constraint" abstract="true"/>
+  <eClassifiers xsi:type="ecore:EClass" name="Constraint" abstract="true" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element"/>
   <eClassifiers xsi:type="ecore:EClass" name="SchedulingConstraint" eSuperTypes="#//Constraint">
     <eStructuralFeatures xsi:type="ecore:EReference" name="instanceConstraint" upperBound="-1"
         eType="#//AsynchronousInstanceConstraint" containment="true"/>
@@ -189,7 +189,7 @@
     <eStructuralFeatures xsi:type="ecore:EReference" name="maximumPeriod" eType="ecore:EClass ../../hu.bme.mit.gamma.statechart.model/model/interface.ecore#//TimeSpecification"
         containment="true"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="AsynchronousInstanceConstraint">
+  <eClassifiers xsi:type="ecore:EClass" name="AsynchronousInstanceConstraint" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="orchestratingConstraint"
         lowerBound="1" eType="#//OrchestratingConstraint" containment="true"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="instance" eType="ecore:EClass ../../hu.bme.mit.gamma.statechart.model/model/composite.ecore#//ComponentInstanceReferenceExpression"

@@ -23,7 +23,7 @@
     <eLiterals name="INOUT" value="2"/>
     <eLiterals name="INTERNAL" value="4" literal="INTERNAL"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="EventDeclaration">
+  <eClassifiers xsi:type="ecore:EClass" name="EventDeclaration" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="direction" eType="#//EventDirection"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="event" lowerBound="1" eType="#//Event"
         containment="true"/>
@@ -49,7 +49,7 @@
     <eStructuralFeatures xsi:type="ecore:EReference" name="ports" lowerBound="1" upperBound="-1"
         eType="#//AbstractPort"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="InterfaceRealization">
+  <eClassifiers xsi:type="ecore:EClass" name="InterfaceRealization" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="realizationMode" eType="#//RealizationMode"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="interface" lowerBound="1"
         eType="#//Interface"/>
@@ -86,7 +86,7 @@
     <eStructuralFeatures xsi:type="ecore:EReference" name="timeSpecification" eType="#//TimeSpecification"
         containment="true"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="Trigger" abstract="true"/>
+  <eClassifiers xsi:type="ecore:EClass" name="Trigger" abstract="true" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element"/>
   <eClassifiers xsi:type="ecore:EClass" name="OccurrenceReferenceExpression" abstract="true"
       eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//ReferenceExpression"/>
   <eClassifiers xsi:type="ecore:EClass" name="PortReferenceExpression" abstract="true"
@@ -122,9 +122,10 @@
     <eLiterals name="MICROSECOND" value="4"/>
     <eLiterals name="NANOSECOND" value="8"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="ComponentAnnotation" abstract="true"/>
+  <eClassifiers xsi:type="ecore:EClass" name="ComponentAnnotation" abstract="true"
+      eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element"/>
   <eClassifiers xsi:type="ecore:EClass" name="WrapperComponentAnnotation" eSuperTypes="#//ComponentAnnotation"/>
-  <eClassifiers xsi:type="ecore:EClass" name="PackageAnnotation" abstract="true"/>
+  <eClassifiers xsi:type="ecore:EClass" name="PackageAnnotation" abstract="true" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element"/>
   <eClassifiers xsi:type="ecore:EClass" name="TopComponentArgumentsAnnotation" eSuperTypes="#//PackageAnnotation ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//ArgumentedElement"/>
   <eClassifiers xsi:type="ecore:EClass" name="UnfoldedPackageAnnotation" eSuperTypes="#//PackageAnnotation"/>
   <eClassifiers xsi:type="ecore:EClass" name="SchedulingConstraintAnnotation" eSuperTypes="#//PackageAnnotation">

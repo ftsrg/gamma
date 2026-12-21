@@ -2,7 +2,7 @@
 <ecore:EPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore" name="composite" nsURI="http://www.mit.bme.hu/gamma/statechart/Model/Composite"
     nsPrefix="hu.bme.mit.gamma.statechart.composite">
-  <eClassifiers xsi:type="ecore:EClass" name="PrioritizedElement">
+  <eClassifiers xsi:type="ecore:EClass" name="PrioritizedElement" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="priority" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBigInteger"
         defaultValueLiteral="0"/>
   </eClassifiers>
@@ -25,7 +25,8 @@
         eType="#//ComponentInstanceReferenceExpression" containment="true"/>
   </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="ComponentInstance" abstract="true" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//NamedElement ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//ArgumentedElement"/>
-  <eClassifiers xsi:type="ecore:EClass" name="AbstractPortBinding" abstract="true"/>
+  <eClassifiers xsi:type="ecore:EClass" name="AbstractPortBinding" abstract="true"
+      eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element"/>
   <eClassifiers xsi:type="ecore:EClass" name="PortBinding" eSuperTypes="#//AbstractPortBinding">
     <eStructuralFeatures xsi:type="ecore:EReference" name="compositeSystemPort" lowerBound="1"
         eType="ecore:EClass interface.ecore#//Port"/>
@@ -38,7 +39,8 @@
     <eStructuralFeatures xsi:type="ecore:EReference" name="instancePortReference"
         lowerBound="1" eType="#//InstanceCompositePortReference" containment="true"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="AbstractInstancePortReference" abstract="true">
+  <eClassifiers xsi:type="ecore:EClass" name="AbstractInstancePortReference" abstract="true"
+      eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="instance" lowerBound="1"
         eType="#//ComponentInstance"/>
   </eClassifiers>
@@ -47,7 +49,7 @@
     <eStructuralFeatures xsi:type="ecore:EReference" name="compositePort" lowerBound="1"
         eType="ecore:EClass interface.ecore#//CompositePort"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="AbstractChannel" abstract="true"/>
+  <eClassifiers xsi:type="ecore:EClass" name="AbstractChannel" abstract="true" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element"/>
   <eClassifiers xsi:type="ecore:EClass" name="Channel" abstract="true" eSuperTypes="#//AbstractChannel">
     <eStructuralFeatures xsi:type="ecore:EReference" name="providedPort" lowerBound="1"
         eType="#//InstancePortReference" containment="true"/>
@@ -66,7 +68,7 @@
     <eStructuralFeatures xsi:type="ecore:EReference" name="requiredPort" lowerBound="1"
         eType="#//InstanceCompositePortReference" containment="true"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="ControlSpecification">
+  <eClassifiers xsi:type="ecore:EClass" name="ControlSpecification" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="controlFunction" eType="#//ControlFunction"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="trigger" lowerBound="1"
         eType="ecore:EClass interface.ecore#//SimpleTrigger" containment="true"/>
@@ -87,7 +89,7 @@
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="eventDiscardStrategy" eType="#//DiscardStrategy"
         defaultValueLiteral="INCOMING"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="EventPassing">
+  <eClassifiers xsi:type="ecore:EClass" name="EventPassing" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="source" lowerBound="1"
         eType="ecore:EClass interface.ecore#//OccurrenceReferenceExpression" containment="true"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="target" eType="ecore:EClass interface.ecore#//OccurrenceReferenceExpression"

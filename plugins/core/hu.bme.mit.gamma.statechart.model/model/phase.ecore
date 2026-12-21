@@ -16,13 +16,13 @@
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="history" lowerBound="1"
         eType="#//History" defaultValueLiteral="NO_HISTORY"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="VariableBinding">
+  <eClassifiers xsi:type="ecore:EClass" name="VariableBinding" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="instanceVariableReference"
         lowerBound="1" eType="#//InstanceVariableReference" containment="true"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="statechartVariable" lowerBound="1"
         eType="ecore:EClass ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//VariableDeclaration"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="InstanceVariableReference">
+  <eClassifiers xsi:type="ecore:EClass" name="InstanceVariableReference" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="instance" lowerBound="1"
         eType="ecore:EClass composite.ecore#//ComponentInstance"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="variable" lowerBound="1"

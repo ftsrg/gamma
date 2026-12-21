@@ -476,6 +476,27 @@ public class StatechartModelValidator extends ActionModelValidator {
 		return validationResultMessages;
 	}
 
+	public Collection<ValidationResultMessage> checkTransitionOverride(Transition transition) {
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+
+		StatechartDefinition statechart = StatechartModelDerivedFeatures.getContainingStatechart(transition);
+		if (!transition.isOverride() || statechart == null) {
+			return validationResultMessages;
+		}
+		// Inherited transitions with the same source, trigger and guard (also from the supertypes of supertypes)
+		boolean overridesAny = StatechartModelDerivedFeatures.getTransitionsWithInherited(statechart).stream()
+				.filter(it -> StatechartModelDerivedFeatures.getContainingStatechart(it) != statechart)
+				.anyMatch(it -> StatechartModelDerivedFeatures.isOverriddenBy(it, transition));
+		if (!overridesAny) {
+			validationResultMessages.add(
+				new ValidationResultMessage(ValidationResult.WARNING,
+					"This transition does not override any inherited transition (with the same source, trigger and guard)",
+						new ReferenceInfo(StatechartModelPackage.Literals.ABSTRACT_TRANSITION__OVERRIDE)));
+		}
+
+		return validationResultMessages;
+	}
+
 	public Collection<ValidationResultMessage> checkTransitionsOfInheritedStateNodes(Transition transition) {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
 
@@ -547,7 +568,8 @@ public class StatechartModelValidator extends ActionModelValidator {
 						"The source state has multiple transitions with occluding timing specifications",
 							new ReferenceInfo(StatechartModelPackage.Literals.ABSTRACT_TRANSITION__TRIGGER)));
 			}
-			if (checkTransitionDeterminism(transition, addedOutgoingTransitions) != null) {
+			if (checkTransitionDeterminism(transition,
+					getNotOverriddenTransitions(transition, addedOutgoingTransitions)) != null) {
 				validationResultMessages.add(
 					new ValidationResultMessage(ValidationResult.WARNING,
 						"This transitions is in a non-deterministic relation with other transitions from the same source",
@@ -1988,7 +2010,24 @@ public class StatechartModelValidator extends ActionModelValidator {
 	
 	public AbstractTransition checkTransitionDeterminism(AbstractTransition transition) {
 		List<AbstractTransition> siblingTransitions = StatechartModelDerivedFeatures.getSiblingTransitions(transition);
-		return checkTransitionDeterminism(transition, siblingTransitions);
+		return checkTransitionDeterminism(transition,
+				getNotOverriddenTransitions(transition, siblingTransitions));
+	}
+	
+	/**
+	 * Returns the given transitions without the ones overridden in the context of the given transition, i.e., by an
+	 * override transition of its statechart or of a supertype, which is a subtype of the statechart of the overridden
+	 * transition (these transitions are not inherited, see the SupertypeUnfolder).
+	 */
+	protected List<AbstractTransition> getNotOverriddenTransitions(AbstractTransition transition,
+			Collection<? extends AbstractTransition> transitions) {
+		StatechartDefinition statechart = StatechartModelDerivedFeatures.getContainingStatechart(transition);
+		List<Transition> overridingTransitions = (statechart == null) ? List.of() :
+			StatechartModelDerivedFeatures.getTransitionsWithInherited(statechart).stream()
+				.filter(it -> it.isOverride()).toList();
+		return transitions.stream()
+				.filter(it -> !StatechartModelDerivedFeatures.isOverriddenViaSupertypeByAny(it, overridingTransitions))
+				.collect(Collectors.toList());
 	}
 	
 	public AbstractTransition checkTransitionDeterminism(AbstractTransition transition,

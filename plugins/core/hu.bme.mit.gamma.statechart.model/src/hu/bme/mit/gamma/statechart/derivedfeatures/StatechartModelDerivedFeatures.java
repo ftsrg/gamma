@@ -40,6 +40,7 @@ import hu.bme.mit.gamma.expression.model.AbstractDirectReferenceExpression;
 import hu.bme.mit.gamma.expression.model.AccessExpression;
 import hu.bme.mit.gamma.expression.model.ArgumentedElement;
 import hu.bme.mit.gamma.expression.model.Declaration;
+import hu.bme.mit.gamma.expression.model.Element;
 import hu.bme.mit.gamma.expression.model.ElseExpression;
 import hu.bme.mit.gamma.expression.model.Expression;
 import hu.bme.mit.gamma.expression.model.FunctionAccessExpression;
@@ -2429,6 +2430,46 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 		return false;
 	}
 	
+	public static boolean haveSameTriggerAndGuard(AbstractTransition lhs, AbstractTransition rhs) {
+		return lhs != null && rhs != null &&
+				ecoreUtil.helperEquals(lhs.getTrigger(), rhs.getTrigger()) &&
+					ecoreUtil.helperEquals(lhs.getGuard(), rhs.getGuard());
+	}
+	
+	public static boolean isOverriddenBy(AbstractTransition lhs, AbstractTransition rhs) {
+		return rhs.isOverride() && // Rhs overrides lhs
+				lhs != rhs &&
+				lhs.eClass() == rhs.eClass() && // Internal vs. "normal"
+					getSourceNode(lhs) == getSourceNode(rhs) &&
+						haveSameTriggerAndGuard(lhs, rhs);
+	}
+	
+	public static boolean isOverriddenViaSupertypeBy(AbstractTransition lhs, AbstractTransition rhs) {
+		Component statechart = getContainingComponent(lhs);
+		Component _statechart = getContainingComponent(rhs);
+		return isOverriddenBy(lhs, rhs) && isSupertypeOf(statechart, _statechart);
+	}
+	
+	public static boolean isOverriddenByAny(AbstractTransition transition,
+				Iterable<? extends AbstractTransition> transitions) {
+		for (AbstractTransition abstractTransition : transitions) {
+			if (isOverriddenBy(transition, abstractTransition)) {
+				return true;
+			}
+		}
+		return false;
+	}
+	
+	public static boolean isOverriddenViaSupertypeByAny(AbstractTransition transition,
+			Iterable<? extends AbstractTransition> transitions) {
+		for (AbstractTransition abstractTransition : transitions) {
+			if (isOverriddenViaSupertypeBy(transition, abstractTransition)) {
+				return true;
+			}
+		}
+		return false;
+	}
+	
 	public static List<Entry<Port, Event>> getPortInputEvents(Component component) {
 		List<Entry<Port, Event>> inputEvents = new ArrayList<Entry<Port, Event>>();
 		
@@ -3417,7 +3458,30 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 		return javaUtil.getOnlyElement(loopTransitions);
 	}
 	
-	public static Collection<AbstractTransition> getAllTransitions(StatechartDefinition statechart) {
+	public static List<AbstractTransition> getAllSupertypeTransitions(StatechartDefinition statechart) {
+		List<AbstractTransition> transitions = new ArrayList<AbstractTransition>();
+		
+		List<StatechartDefinition> supertypes = getSupertypes(statechart);
+		for (StatechartDefinition superType : supertypes) {
+			Collection<AbstractTransition> supertypeTransitions = getAllTransitions(superType);
+			transitions.addAll(supertypeTransitions);
+		}
+		
+		return transitions;
+	}
+	
+	public static List<AbstractTransition> getAllTransitionsWithInherited(StatechartDefinition statechart) {
+		List<AbstractTransition> transitions = new ArrayList<AbstractTransition>();
+		
+		transitions.addAll(
+				getAllTransitions(statechart));
+		transitions.addAll(
+				getAllSupertypeTransitions(statechart));
+		
+		return transitions;
+	}
+	
+	public static List<AbstractTransition> getAllTransitions(StatechartDefinition statechart) {
 		List<AbstractTransition> transitions = new ArrayList<AbstractTransition>();
 		
 		transitions.addAll(
@@ -3428,7 +3492,7 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 		return transitions;
 	}
 	
-	public static Collection<InternalTransition> getInternalTransitions(StatechartDefinition statechart) {
+	public static List<InternalTransition> getInternalTransitions(StatechartDefinition statechart) {
 		List<InternalTransition> internalTransitions = new ArrayList<InternalTransition>();
 		
 		for (State state : getAllStates(statechart)) {
@@ -3920,22 +3984,28 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 	 * Returns the direct and indirect supertypes of the given component (the nearest first),
 	 * terminating even if the supertype hierarchy is circular.
 	 */
-	public static List<Component> getSupertypes(Component component) {
-		List<Component> supertypes = new ArrayList<Component>();
-		Component supertype = component.getSupertype();
+	@SuppressWarnings("unchecked")
+	public static <T extends Component> List<T> getSupertypes(T component) {
+		List<T> supertypes = new ArrayList<T>();
+		T supertype = (T) component.getSupertype();
 		while (supertype != null && supertype != component && !supertypes.contains(supertype)) {
 			supertypes.add(supertype);
-			supertype = supertype.getSupertype();
+			supertype = (T) supertype.getSupertype();
 		}
 		return supertypes;
 	}
 	
-	public static List<Component> getSelfAndSupertypes(Component component) {
-		List<Component> components = new ArrayList<Component>();
+	public static <T extends Component> List<T> getSelfAndSupertypes(T component) {
+		List<T> components = new ArrayList<T>();
 		components.add(component);
 		components.addAll(
 				getSupertypes(component));
 		return components;
+	}
+	
+	public static boolean isSupertypeOf(Component lhs, Component rhs) {
+		List<Component> supertypes = getSupertypes(rhs);
+		return supertypes.contains(lhs);
 	}
 	
 	/**
@@ -4692,7 +4762,7 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 		return !state.getRegions().isEmpty();
 	}
 	
-	public static EObject getContainingTransitionOrState(EObject object) {
+	public static Element getContainingTransitionOrState(Element object) {
 		Transition containingTransition = ecoreUtil.getContainerOfType(
 				object, Transition.class);
 		if (containingTransition != null) {
@@ -4703,14 +4773,14 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 		return ecoreUtil.getContainerOfType(object, State.class);
 	}
 	
-	public static EObject getSelfOrContainingTransitionOrState(EObject object) {
+	public static Element getSelfOrContainingTransitionOrState(Element object) {
 		if (object instanceof Transition || object instanceof State) {
 			return object;
 		}
 		return getContainingTransitionOrState(object);
 	}
 	
-	public static StateNode getContainingOrSourceStateNode(EObject object) {
+	public static StateNode getContainingOrSourceStateNode(Element object) {
 		EObject container = getContainingTransitionOrState(object);
 		if (container instanceof Transition transition) {
 			return transition.getSourceState();
@@ -4718,7 +4788,7 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 		return (StateNode) container;
 	}
 	
-	public static StateNode getSelfOrContainingOrSourceStateNode(EObject object) {
+	public static StateNode getSelfOrContainingOrSourceStateNode(Element object) {
 		EObject container = getSelfOrContainingTransitionOrState(object);
 		if (container instanceof Transition transition) {
 			return transition.getSourceState();

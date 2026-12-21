@@ -12,6 +12,7 @@ package hu.bme.mit.gamma.verification.util
 
 import hu.bme.mit.gamma.action.model.Action
 import hu.bme.mit.gamma.action.model.AssignmentStatement
+import hu.bme.mit.gamma.expression.model.Element
 import hu.bme.mit.gamma.expression.model.EqualityExpression
 import hu.bme.mit.gamma.expression.model.Expression
 import hu.bme.mit.gamma.property.model.StateFormula
@@ -27,7 +28,6 @@ import hu.bme.mit.gamma.verification.util.AbstractVerifier.Result
 import java.util.Collection
 import java.util.Map
 import java.util.Map.Entry
-import org.eclipse.emf.ecore.EObject
 
 import static extension hu.bme.mit.gamma.expression.derivedfeatures.ExpressionModelDerivedFeatures.*
 import static extension hu.bme.mit.gamma.statechart.derivedfeatures.StatechartModelDerivedFeatures.*
@@ -41,9 +41,9 @@ abstract class AbstractDataflowCheckPostprocessor extends VerificationPostproces
 	public static final String USE_DATAFLOW_VAR_BEGINNING = EXECUTED_TRANSITION_VAR_BEGINNING + "use_"
 	//
 	protected final Collection<
-			Entry<ComponentInstanceElementReferenceExpression, Entry<EObject, EObject>>> defUses = newTreeSet([a, b | (a.key.instance.name + a.value.key.serialize + a.value.value.serialize).compareTo(b.key.instance.name + b.value.key.serialize + b.value.value.serialize)])
+			Entry<ComponentInstanceElementReferenceExpression, Entry<Element, Element>>> defUses = newTreeSet([a, b | (a.key.instance.name + a.value.key.serialize + a.value.value.serialize).compareTo(b.key.instance.name + b.value.key.serialize + b.value.value.serialize)])
 	protected final Collection<
-			Entry<ComponentInstanceElementReferenceExpression, Entry<EObject, EObject>>> uncoveredDefUses = newTreeSet([a, b | (a.key.instance.name + a.value.key.serialize + a.value.value.serialize).compareTo(b.key.instance.name + b.value.key.serialize + b.value.value.serialize)])
+			Entry<ComponentInstanceElementReferenceExpression, Entry<Element, Element>>> uncoveredDefUses = newTreeSet([a, b | (a.key.instance.name + a.value.key.serialize + a.value.value.serialize).compareTo(b.key.instance.name + b.value.key.serialize + b.value.value.serialize)])
 	//
 	
 	new(Component originalTopComponent) {
@@ -146,7 +146,7 @@ abstract class AbstractDataflowCheckPostprocessor extends VerificationPostproces
 			«ENDFOR»
 	'''
 	
-	protected def print(Entry<ComponentInstanceElementReferenceExpression, Entry<EObject, EObject>> defUse) '''
+	protected def print(Entry<ComponentInstanceElementReferenceExpression, Entry<Element, Element>> defUse) '''
 		«defUse.key.printElementReference»: «defUse.value.key.serialize» -d-u-o) «defUse.value.value.serialize»
 	'''
 	

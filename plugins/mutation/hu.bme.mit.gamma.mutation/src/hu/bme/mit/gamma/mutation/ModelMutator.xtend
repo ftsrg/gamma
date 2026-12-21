@@ -11,6 +11,7 @@
 package hu.bme.mit.gamma.mutation
 
 import hu.bme.mit.gamma.expression.model.DirectReferenceExpression
+import hu.bme.mit.gamma.expression.model.Element
 import hu.bme.mit.gamma.expression.model.Expression
 import hu.bme.mit.gamma.statechart.composite.AsynchronousAdapter
 import hu.bme.mit.gamma.statechart.composite.Channel
@@ -577,11 +578,11 @@ class ModelMutator {
 	
 	//
 	
-	protected def <T extends EObject> selectElementForMutation(Collection<? extends T> objects) {
+	protected def <T extends Element> selectElementForMutation(Collection<? extends T> objects) {
 		return objects.selectElementForMutation(#[])
 	}
 	
-	protected def <T extends EObject> selectElementForMutation(Collection<? extends T> objects,
+	protected def <T extends Element> selectElementForMutation(Collection<? extends T> objects,
 			Collection<T> unselectableObjects) {
 		val selectableObjects = newArrayList
 		selectableObjects += objects
@@ -709,7 +710,7 @@ class ModelMutator {
 		
 		//
 		
-		def <T extends EObject> select(List<? extends T> objects) {
+		def <T extends Element> select(List<? extends T> objects) {
 			if (objects.forall[it.selfOrContainingOrSourceStateNode !== null]) {
 				return objects.selectLessFrequentRandomly
 			}
@@ -718,27 +719,27 @@ class ModelMutator {
 		
 		//
 		
-		def <T extends EObject> selectRandom(List<? extends T> objects) {
+		def <T extends Element> selectRandom(List<? extends T> objects) {
 			val i = random.nextInt(objects.size)
 			val object = objects.get(i)
 			
 			return object
 		}
 		
-		def <T extends EObject> selectMatchedElementRandomly(List<? extends T> objects) {
+		def <T extends Element> selectMatchedElementRandomly(List<? extends T> objects) {
 			val matchedObjects = objects.filterMatchedObjects
 			val object = matchedObjects.selectRandom
 			
 			return object
 		}
 		
-		def <T extends EObject> selectLessFrequentRandomly(List<? extends T> objects) {
+		def <T extends Element> selectLessFrequentRandomly(List<? extends T> objects) {
 			if (stateFrequency.empty) {
 				return objects.selectRandom
 			}
 			
-			val stateNodes = objects
-					.filterMatchedObjects // Pattern-based filter
+			val filteredObjects = objects.filterMatchedObjects // Pattern-based filter
+			val stateNodes = filteredObjects
 					.map[it.selfOrContainingOrSourceStateNode].toList
 			val states = stateNodes.filter(State) // Considering only states: elements can be discarded
 			
@@ -756,7 +757,7 @@ class ModelMutator {
 			val selectedStateObject = gammaRandom.selectBasedOnInvertedFrequency(frequencies)
 			val i = stateNodes.indexOf(selectedStateObject)
 			
-			val object = objects.get(i)
+			val object = filteredObjects.get(i) // The indexes of the state nodes refer to the filtered objects
 			logger.info("Selected " + object + " based on frequency calculation")
 			
 			return object

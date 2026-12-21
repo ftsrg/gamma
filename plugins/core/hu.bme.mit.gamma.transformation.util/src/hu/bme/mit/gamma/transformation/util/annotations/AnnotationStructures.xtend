@@ -10,6 +10,7 @@
  ********************************************************************************/
 package hu.bme.mit.gamma.transformation.util.annotations
 
+import hu.bme.mit.gamma.expression.model.Element
 import hu.bme.mit.gamma.expression.model.NamedElement
 import hu.bme.mit.gamma.expression.model.ReferenceExpression
 import hu.bme.mit.gamma.expression.model.ValueDeclaration
@@ -168,7 +169,7 @@ class DefUseVariablePair {
 
 @Data
 class DefReferenceId {
-	EObject defReference // DirectReferenceExpression or RaiseEventAction
+	Element defReference // DirectReferenceExpression or RaiseEventAction
 	Long defId // The id of the definition to store in defVariable
 }
 

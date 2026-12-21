@@ -85,6 +85,7 @@ public class MutationBasedTestGenerationHandler extends TaskHandler {
 	//
 	protected final String ENVIRONMENT_VARIABLE_FOR_JUNIT_JAR = "JUNIT";
 	protected final int MAX_TEST_RUN = 10;
+	protected final int DEFAULT_MUTATION_COUNT = 10;
 	protected final boolean optimizeTraces = true;
 	
 	protected final List<ExecutionTrace> generatedTraces = new ArrayList<ExecutionTrace>();
@@ -562,9 +563,16 @@ public class MutationBasedTestGenerationHandler extends TaskHandler {
 		if (testFolders.isEmpty()) {
 			testFolders.add("test-gen");
 		}
+		if (mutationBasedTestGeneration.getIterationCount() == null) {
+			mutationBasedTestGeneration.setIterationCount(
+					propertyUtil.toIntegerLiteral(DEFAULT_MUTATION_COUNT));
+		}
 		
 		List<ProgrammingLanguage> programmingLanguages = mutationBasedTestGeneration.getProgrammingLanguages();
-		this.programmingLanguage = programmingLanguages.isEmpty() ? null : programmingLanguages.get(0);
+		if (programmingLanguages.isEmpty()) {
+			programmingLanguages.add(ProgrammingLanguage.JAVA);
+		}
+		this.programmingLanguage = programmingLanguages.get(0);
 		
 		this.packageName = packageNames.get(0);
 		this.traceFileName = GammaFileNamer.EXECUTION_TRACE_FILE_NAME;

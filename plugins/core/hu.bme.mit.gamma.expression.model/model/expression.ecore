@@ -2,21 +2,22 @@
 <ecore:EPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore" name="model" nsURI="http://www.mit.bme.hu/gamma/expression/Model"
     nsPrefix="hu.bme.mit.gamma.expression">
-  <eClassifiers xsi:type="ecore:EClass" name="NamedElement" abstract="true">
+  <eClassifiers xsi:type="ecore:EClass" name="Element" abstract="true"/>
+  <eClassifiers xsi:type="ecore:EClass" name="NamedElement" abstract="true" eSuperTypes="#//Element">
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="name" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="CommentableElement">
+  <eClassifiers xsi:type="ecore:EClass" name="CommentableElement" eSuperTypes="#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="comments" upperBound="-1"
         eType="#//Comment" containment="true"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="Comment">
+  <eClassifiers xsi:type="ecore:EClass" name="Comment" eSuperTypes="#//Element">
     <eStructuralFeatures xsi:type="ecore:EAttribute" name="comment" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="ParametricElement" abstract="true">
+  <eClassifiers xsi:type="ecore:EClass" name="ParametricElement" abstract="true" eSuperTypes="#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="parameterDeclarations"
         upperBound="-1" eType="#//ParameterDeclaration" containment="true"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="ArgumentedElement">
+  <eClassifiers xsi:type="ecore:EClass" name="ArgumentedElement" eSuperTypes="#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="arguments" upperBound="-1"
         eType="#//Expression" containment="true"/>
   </eClassifiers>
@@ -52,7 +53,7 @@
   </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="FieldDeclaration" eSuperTypes="#//ValueDeclaration"/>
   <eClassifiers xsi:type="ecore:EClass" name="LambdaDeclaration" eSuperTypes="#//InitializableElement #//FunctionDeclaration"/>
-  <eClassifiers xsi:type="ecore:EClass" name="Type"/>
+  <eClassifiers xsi:type="ecore:EClass" name="Type" eSuperTypes="#//Element"/>
   <eClassifiers xsi:type="ecore:EClass" name="TypeReference" eSuperTypes="#//Type">
     <eStructuralFeatures xsi:type="ecore:EReference" name="reference" eType="#//TypeDeclaration"/>
   </eClassifiers>
@@ -92,12 +93,13 @@
     <eStructuralFeatures xsi:type="ecore:EReference" name="types" lowerBound="1" upperBound="-1"
         eType="#//Type" containment="true"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="ConstraintDefinition" abstract="true">
+  <eClassifiers xsi:type="ecore:EClass" name="ConstraintDefinition" abstract="true"
+      eSuperTypes="#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="expression" lowerBound="1"
         eType="#//Expression" containment="true"/>
   </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="BasicConstraintDefinition" eSuperTypes="#//ConstraintDefinition"/>
-  <eClassifiers xsi:type="ecore:EClass" name="Expression" abstract="true"/>
+  <eClassifiers xsi:type="ecore:EClass" name="Expression" abstract="true" eSuperTypes="#//Element"/>
   <eClassifiers xsi:type="ecore:EClass" name="NullaryExpression" abstract="true" eSuperTypes="#//Expression"/>
   <eClassifiers xsi:type="ecore:EClass" name="UnaryExpression" abstract="true" eSuperTypes="#//Expression">
     <eStructuralFeatures xsi:type="ecore:EReference" name="operand" lowerBound="1"
@@ -169,7 +171,7 @@
         eType="#//EnumerationLiteralDefinition"/>
   </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="InfinityExpression" eSuperTypes="#//ArithmeticLiteralExpression"/>
-  <eClassifiers xsi:type="ecore:EClass" name="FieldAssignment">
+  <eClassifiers xsi:type="ecore:EClass" name="FieldAssignment" eSuperTypes="#//Element">
     <eStructuralFeatures xsi:type="ecore:EReference" name="reference" lowerBound="1"
         eType="#//FieldReferenceExpression" containment="true"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="value" lowerBound="1" eType="#//Expression"
@@ -246,10 +248,12 @@
   <eClassifiers xsi:type="ecore:EClass" name="ModExpression" eSuperTypes="#//ArithmeticExpression #//BinaryExpression"/>
   <eClassifiers xsi:type="ecore:EClass" name="UnaryMinusExpression" eSuperTypes="#//ArithmeticExpression #//UnaryExpression"/>
   <eClassifiers xsi:type="ecore:EClass" name="UnaryPlusExpression" eSuperTypes="#//ArithmeticExpression #//UnaryExpression"/>
-  <eClassifiers xsi:type="ecore:EClass" name="ParameterDeclarationAnnotation" abstract="true"/>
+  <eClassifiers xsi:type="ecore:EClass" name="ParameterDeclarationAnnotation" abstract="true"
+      eSuperTypes="#//Element"/>
   <eClassifiers xsi:type="ecore:EClass" name="InternalParameterDeclarationAnnotation"
       eSuperTypes="#//ParameterDeclarationAnnotation"/>
-  <eClassifiers xsi:type="ecore:EClass" name="VariableDeclarationAnnotation" abstract="true"/>
+  <eClassifiers xsi:type="ecore:EClass" name="VariableDeclarationAnnotation" abstract="true"
+      eSuperTypes="#//Element"/>
   <eClassifiers xsi:type="ecore:EClass" name="InternalVariableDeclarationAnnotation"
       eSuperTypes="#//VariableDeclarationAnnotation"/>
   <eClassifiers xsi:type="ecore:EClass" name="TransientVariableDeclarationAnnotation"
