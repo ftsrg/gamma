@@ -21,8 +21,11 @@ import hu.bme.mit.gamma.statechart.interface_.InterfaceModelPackage
 import hu.bme.mit.gamma.statechart.interface_.Package
 import hu.bme.mit.gamma.statechart.phase.InstanceVariableReference
 import hu.bme.mit.gamma.statechart.phase.PhaseModelPackage
+import hu.bme.mit.gamma.statechart.statechart.AbstractTransition
+import hu.bme.mit.gamma.statechart.statechart.StatechartDefinition
 import hu.bme.mit.gamma.statechart.statechart.StatechartModelPackage
 import hu.bme.mit.gamma.util.GammaEcoreUtil
+import java.util.Collection
 import java.util.Collections
 import java.util.List
 import java.util.Map
@@ -55,6 +58,8 @@ import static extension hu.bme.mit.gamma.statechart.derivedfeatures.StatechartMo
  * order-based transition priority, the transitions of a subtype take precedence over the inherited ones
  * (otherwise, own transitions overlapping with inherited ones would be dead, and transitions added to an inherited
  * choice would follow its inherited else transition).</li>
+ * <li>An <i>override</i> transition of a subtype replaces the inherited transitions with the same source state,
+ * trigger and guard, i.e., they are not inherited.</li>
  * <li>Execution lists (and initial execution lists) are inherited only if the subtype does not declare one:
  * a declared execution list replaces the inherited one.</li>
  * <li>Single-valued features (e.g., the capacity of asynchronous statecharts) are inherited only if they are not
@@ -164,7 +169,8 @@ class SupertypeUnfolder {
 		val gammaPackage = component.containingPackage
 		val index = gammaPackage.components.indexOf(component)
 		checkState(index >= 0, component.name + " is not contained by a package")
-		return gammaPackage.unfoldCopy.components.get(index)
+		val unfoldedPackage = gammaPackage.unfoldCopy
+		return unfoldedPackage.components.get(index)
 	}
 	
 
@@ -179,7 +185,8 @@ class SupertypeUnfolder {
 		val farthestFirstSupertypes = supertypes.reverseView
 
 		val eClass = subtype.eClass
-		for (containment : eClass.EAllContainments.filter[it.changeable && !it.derived]) {
+		val containments = eClass.EAllContainments
+		for (containment : containments.filter[it.changeable && !it.derived]) {
 			if (containment.many) {
 				val ownElements = subtype.eGet(containment) as List<EObject>
 				val List<? extends EObject> inheritedElements = switch (containment) {
@@ -201,7 +208,12 @@ class SupertypeUnfolder {
 					default:
 						farthestFirstSupertypes.flatMap[it.eGet(containment) as List<EObject>].toList
 				}
-				val copies = copier.copyAll(inheritedElements)
+				
+				// Removing overridden elements
+				val notOverriddenInheritedElements = subtype.removeOverriddenElements(inheritedElements)
+				
+				val copies = copier.copyAll(notOverriddenInheritedElements)
+				
 				if (containment == StatechartModelPackage.Literals.STATECHART_DEFINITION__TRANSITIONS) {
 					ownElements += copies
 				}
@@ -243,7 +255,23 @@ class SupertypeUnfolder {
 		}
 		trace.put(subtype, originalSupertypes, mapping)
 	}
-
+	
+	protected def Collection<? extends EObject> removeOverriddenElements(Component subtype, Collection<? extends EObject> elements) {
+		if (subtype instanceof StatechartDefinition) {
+			val overriddenElements = newHashSet
+			
+			val transitions = elements.filter(AbstractTransition)
+			for (superType : subtype.selfAndSupertypes) {
+				val allTransitions = superType.allTransitions.filter[it.override]
+				overriddenElements += transitions
+						.filter[it.isOverriddenViaSupertypeByAny(allTransitions)]
+			}
+			
+			return elements.reject[overriddenElements.contains(it)].toList
+		}
+		return elements
+	}
+	
 	protected def void checkSupertypes(Component subtype, List<Component> supertypes) {
 		val farthestSupertype = supertypes.last
 		checkState(farthestSupertype.supertype === null,
@@ -258,7 +286,7 @@ class SupertypeUnfolder {
 					"Contract statecharts cannot take part in inheritance: " + component.name)
 		}
 	}
-
+	
 	protected def getInheritedAnnotations(List<Component> supertypes, List<EObject> ownAnnotations) {
 		val inheritedAnnotations = newArrayList
 		val specifiedKinds = <EClass>newHashSet
