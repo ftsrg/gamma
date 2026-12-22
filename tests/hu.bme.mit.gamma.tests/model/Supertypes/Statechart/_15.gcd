@@ -1,0 +1,32 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+// Abstract base for transition overriding: Overridden is reachable only via transitions that are overridden
+// in the subtypes (_16 and _17)
+@TransitionPriority = order-based
+@RegionSchedule = bottom-up
+abstract statechart _15 [
+	port Execute : requires Execute
+	port Execute2 : provides Execute2
+	port Execute3 : requires Execute3
+] {
+	var count : integer
+
+	region main {
+		initial IMain
+		state Idle
+		state Overridden
+		state Kept
+	}
+
+	transition from IMain to Idle
+	// Overridden in _16 (same source, trigger and guard), so it is inherited by neither _16 nor _17
+	transition from Idle to Overridden when Execute.^execute / count := count + 1;
+	// Not overridden: the override transition of _16 from the same source and with the same trigger has a different guard
+	transition from Idle to Kept when Execute3.execute3 [Execute3.execute3::value > 10]
+	// Overridden in _16, not in _17, so it must not be inherited by _17 either (independently of the unfolding order)
+	transition from Overridden to Idle when Execute.^execute
+	// Not overridden: the transition of _16 from the same source and with the same trigger is not an override
+	transition from Kept to Idle when Execute.^execute
+}

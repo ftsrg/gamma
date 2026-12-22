@@ -1,0 +1,15 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_16.gcd"
+
+// Concrete subtype of a concrete subtype (two-level inheritance): overrides an override transition of _16, and
+// does not inherit the transitions of _15 overridden by _16
+@TransitionPriority = order-based
+@RegionSchedule = bottom-up
+statechart _17 [
+] extends _16 {
+	// Overrides the override transition of _16 from Idle to Idle (and the transition of _15 from Idle to Overridden)
+	override transition from Idle to Kept when Execute.^execute / count := count + 3;
+}

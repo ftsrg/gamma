@@ -1,0 +1,24 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_15.gcd"
+
+// Concrete subtype overriding inherited transitions (same source, trigger and guard): Overridden is not reachable
+@TransitionPriority = order-based
+@RegionSchedule = bottom-up
+statechart _16 [
+] extends _15 {
+	// Overrides the inherited transition from Idle to Overridden
+	override transition from Idle to Idle when Execute.^execute /
+		count := count + 2;
+		raise Execute2.execute2;
+	// Overrides nothing (validation warning): the inherited transition from Idle to Kept has a different guard,
+	// so it is kept
+	override transition from Idle to Idle when Execute3.execute3 [Execute3.execute3::value > 20]
+	// Overrides the inherited transition from Overridden to Idle
+	override transition from Overridden to Kept when Execute.^execute
+	// Not an override: the inherited transition from Kept to Idle is kept (this one takes precedence over it,
+	// see the order-based priority)
+	transition from Kept to Kept when Execute.^execute / count := 0;
+}
