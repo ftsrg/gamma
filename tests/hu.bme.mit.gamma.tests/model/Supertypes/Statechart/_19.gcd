@@ -1,0 +1,24 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_18.gcd"
+
+// Concrete subtype overriding the lambda and the procedure called by the inherited transitions:
+// Base is not reachable (isBase is false for the calls of the inherited transitions, which pass count), whereas
+// Derived and Large are (step accumulates the values)
+@TransitionPriority = order-based
+@RegionSchedule = bottom-up
+statechart _19 [
+] extends _18 {
+	override lambda isBase(value : integer) : boolean := value > count
+
+	override procedure step(value : integer) : void {
+		count := count + value;
+		raise Execute2.execute2;
+	}
+
+	// Overrides nothing and is not called (validation warnings): there is no inherited function with this name and
+	// signature
+	override lambda isDerived(value : integer) : boolean := not isBase(value)
+}

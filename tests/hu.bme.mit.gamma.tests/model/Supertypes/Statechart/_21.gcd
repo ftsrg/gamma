@@ -1,0 +1,34 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+// Abstract base declaring functions without a body (a parameterless and a parametric lambda, a void and a non-void
+// procedure), which are called by its transitions and implemented (overridden) by its subtypes (_22 and _23)
+@TransitionPriority = order-based
+@RegionSchedule = bottom-up
+abstract statechart _21 [
+	port Execute : requires Execute
+	port Execute2 : provides Execute2
+	port Execute3 : requires Execute3
+] {
+	var count : integer
+
+	region main {
+		initial IMain
+		state Idle
+		state Accepted
+		state Rejected
+	}
+
+	transition from IMain to Idle
+	transition from Idle to Accepted when Execute3.execute3 [accepts(Execute3.execute3::value)] /
+		update(Execute3.execute3::value);
+	transition from Idle to Rejected when Execute3.execute3 [not accepts(Execute3.execute3::value)]
+	transition from Accepted to Idle when Execute.^execute / count := next(count);
+	transition from Rejected to Idle when Execute.^execute
+
+	lambda threshold : integer
+	lambda accepts(value : integer) : boolean
+	procedure update(value : integer) : void
+	procedure next(value : integer) : integer
+}

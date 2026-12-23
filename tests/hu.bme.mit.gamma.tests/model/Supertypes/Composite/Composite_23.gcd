@@ -1,0 +1,14 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Composite/Composite_10.gcd"
+
+// Abstract asynchronous composite for instance overriding: the instance inner is overridden in Composite_24
+abstract async Composite_23 [
+	port Execute : requires Execute
+] {
+	component inner : Composite_10
+
+	bind Execute -> inner.Execute
+}

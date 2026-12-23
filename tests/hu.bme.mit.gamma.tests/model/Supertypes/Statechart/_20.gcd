@@ -1,0 +1,15 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_19.gcd"
+
+// Concrete subtype of a concrete subtype (two-level inheritance): overrides the overriding lambda of _19 (Base is
+// reachable again, if count > 5), and inherits the overriding procedure of _19 (also for the calls in the transitions
+// of _18, so Large is reachable)
+@TransitionPriority = order-based
+@RegionSchedule = bottom-up
+statechart _20 [
+] extends _19 {
+	override lambda isBase(value : integer) : boolean := value > 5
+}

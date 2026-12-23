@@ -1,0 +1,31 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_10.gcd"
+import "Statechart/_12.gcd"
+import "Statechart/_19.gcd"
+
+// Abstract cascade for instance overriding: the instances c and d are overridden in the subtypes (Composite_21 and
+// Composite_22), and the port bindings, the channel and the execution list refer to the overriding instances
+// (the instance types are untimed, so tests can be generated from the traces)
+abstract cascade Composite_20 [
+	port Execute : requires Execute
+	port Execute3 : requires Execute3
+	port ExecuteD : requires Execute
+	port ResultD : provides Execute3
+] {
+	component c : _19
+	component d : _10(1)
+	component e : _12
+
+	bind Execute -> c.Execute // Inherited by _19 from _18
+	bind Execute3 -> c.Execute3 // Inherited by _19 from _18
+	bind ExecuteD -> d.Execute // Inherited by _10 from _9
+	bind ResultD -> d.Execute3
+
+	// Execute2 of c is raised by its step procedure (inherited by _19 from _18), Execute2 of e is inherited from _11
+	channel [c.Execute2] -o)- [e.Execute2]
+
+	execute c, e, d
+}

@@ -28,7 +28,16 @@ import "System/System_16.gcd"
 import "Statechart/_17.gcd"
 import "System/System_17.gcd"
 
-// Abstract statecharts (_1, _3, _5, _9, _11, _13 and _15) cannot be the targets of tasks; their behavior is tested through their concrete subtypes
+import "Statechart/_19.gcd"
+import "System/System_19.gcd"
+
+import "Statechart/_20.gcd"
+import "System/System_20.gcd"
+
+import "Statechart/_23.gcd"
+import "System/System_23.gcd"
+
+// Abstract statecharts (_1, _3, _5, _9, _11, _13, _15, _18, _21 and _22) cannot be the targets of tasks; their behavior is tested through their concrete subtypes
 
 code {
 	component : _2
@@ -305,6 +314,90 @@ analysis {
 verification {
 	file : "System_17"
 	property-file : ".System_17.gpd"
+	language : smart
+	back-annotate-to-original : true
+	test-language : java
+	optimize : true
+	serialize-results : false
+}
+
+//
+
+code {
+	component : _19
+	language : java
+}
+
+code {
+	component : System_19
+	language : java
+}
+
+analysis {
+	component : System_19
+	language : smart
+	state-coverage
+}
+
+verification {
+	file : "System_19"
+	property-file : ".System_19.gpd"
+	language : smart
+	back-annotate-to-original : true
+	test-language : java
+	optimize : true
+	serialize-results : false
+}
+
+//
+
+code {
+	component : _20
+	language : java
+}
+
+code {
+	component : System_20
+	language : java
+}
+
+analysis {
+	component : System_20
+	language : smart
+	state-coverage
+}
+
+verification {
+	file : "System_20"
+	property-file : ".System_20.gpd"
+	language : smart
+	back-annotate-to-original : true
+	test-language : java
+	optimize : true
+	serialize-results : false
+}
+
+//
+
+code {
+	component : _23
+	language : java
+}
+
+code {
+	component : System_23
+	language : java
+}
+
+analysis {
+	component : System_23
+	language : smart
+	state-coverage
+}
+
+verification {
+	file : "System_23"
+	property-file : ".System_23.gpd"
 	language : smart
 	back-annotate-to-original : true
 	test-language : java

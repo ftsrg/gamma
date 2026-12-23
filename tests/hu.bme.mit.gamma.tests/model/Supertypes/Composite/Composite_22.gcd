@@ -1,0 +1,12 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_10.gcd"
+import "Composite/Composite_21.gcd"
+
+// Concrete subtype of a concrete subtype (two-level inheritance): overrides the overriding instance d of
+// Composite_21, and inherits its overriding instance c (also for the bindings and the channel of Composite_20)
+cascade Composite_22 extends Composite_21 {
+	override component d : _10(2)
+}

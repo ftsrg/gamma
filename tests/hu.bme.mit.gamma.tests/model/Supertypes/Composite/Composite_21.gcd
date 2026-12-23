@@ -1,0 +1,16 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_10.gcd"
+import "Statechart/_20.gcd"
+import "Composite/Composite_20.gcd"
+
+// Concrete subtype overriding inherited instances: the inherited port bindings, channel and execution list refer to
+// the overriding instances (e.g., the Base state of c is reachable, as _20 overrides the lambda of _19)
+cascade Composite_21 extends Composite_20 {
+	// A subtype of the type of the inherited instance
+	override component c : _20
+	// The type of the inherited instance with a different argument (High is reached at a different count)
+	override component d : _10(4)
+}

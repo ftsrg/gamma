@@ -1,0 +1,18 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_19.gcd"
+
+cascade System_19 [
+	port Execute : requires Execute
+	port Execute2 : provides Execute2
+	port Execute3 : requires Execute3
+] {
+	component c : _19
+
+	bind Execute -> c.Execute // Inherited from _18
+	bind Execute2 -> c.Execute2 // Inherited from _18
+	bind Execute3 -> c.Execute3 // Inherited from _18
+
+}

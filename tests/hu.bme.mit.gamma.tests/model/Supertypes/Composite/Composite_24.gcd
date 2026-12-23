@@ -1,0 +1,18 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Composite/Composite_11.gcd"
+import "Composite/Composite_23.gcd"
+
+// Asynchronous subtype overriding an inherited instance with an instance of a subtype of its type: the inherited
+// binding refers to the overriding instance, and the additional ports of its type are bound by the subtype
+async Composite_24 [
+	port ExecuteTwo : requires Execute
+	port Execute2 : provides Execute2
+] extends Composite_23 {
+	override component inner : Composite_11
+
+	bind ExecuteTwo -> inner.ExecuteTwo
+	bind Execute2 -> inner.Execute2
+}

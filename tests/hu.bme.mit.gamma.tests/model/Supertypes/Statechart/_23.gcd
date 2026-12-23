@@ -1,0 +1,18 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_22.gcd"
+
+// Concrete subtype implementing the remaining functions without a body (two-level inheritance): Accepted is
+// reachable (with values greater than the threshold), and so is Rejected
+@TransitionPriority = order-based
+@RegionSchedule = bottom-up
+statechart _23 [
+] extends _22 {
+	override lambda threshold : integer := 10
+
+	override procedure next(value : integer) : integer {
+		return value - 1;
+	}
+}

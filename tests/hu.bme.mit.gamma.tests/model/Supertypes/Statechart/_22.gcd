@@ -1,0 +1,19 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+import "Statechart/_21.gcd"
+
+// Abstract subtype implementing a part of the functions without a body: the implementation of accepts calls the
+// inherited threshold function, which still has no body
+@TransitionPriority = order-based
+@RegionSchedule = bottom-up
+abstract statechart _22 [
+] extends _21 {
+	override lambda accepts(value : integer) : boolean := value > threshold()
+
+	override procedure update(value : integer) : void {
+		count := count + value;
+		raise Execute2.execute2;
+	}
+}

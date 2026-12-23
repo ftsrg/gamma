@@ -9,9 +9,12 @@ import "Composite/Composite_14.gcd"
 import "Composite/Composite_16.gcd"
 import "Composite/Composite_18.gcd"
 import "Composite/Composite_19.gcd"
+import "Composite/Composite_21.gcd"
+import "Composite/Composite_22.gcd"
+import "Composite/Composite_24.gcd"
 
-// Abstract composites (Composite_1, Composite_3, Composite_4, Composite_6, Composite_8, Composite_12, Composite_15
-// and Composite_17) cannot be the targets of tasks
+// Abstract composites (Composite_1, Composite_3, Composite_4, Composite_6, Composite_8, Composite_12, Composite_15,
+// Composite_17, Composite_20 and Composite_23) cannot be the targets of tasks
 
 code {
 	component : Composite_2
@@ -263,6 +266,75 @@ analysis {
 verification {
 	file : "Composite_19"
 	property-file : ".Composite_19.gpd"
+	language : smart
+	back-annotate-to-original : true
+	test-language : java
+	optimize : true
+	serialize-results : false
+}
+
+//
+
+code {
+	component : Composite_21
+	language : java
+}
+
+analysis {
+	component : Composite_21
+	language : smart
+	state-coverage
+}
+
+verification {
+	file : "Composite_21"
+	property-file : ".Composite_21.gpd"
+	language : smart
+	back-annotate-to-original : true
+	test-language : java
+	optimize : true
+	serialize-results : false
+}
+
+//
+
+code {
+	component : Composite_22
+	language : java
+}
+
+analysis {
+	component : Composite_22
+	language : smart
+	state-coverage
+}
+
+verification {
+	file : "Composite_22"
+	property-file : ".Composite_22.gpd"
+	language : smart
+	back-annotate-to-original : true
+	test-language : java
+	optimize : true
+	serialize-results : false
+}
+
+//
+
+code {
+	component : Composite_24
+	language : java
+}
+
+analysis {
+	component : Composite_24
+	language : smart
+	state-coverage
+}
+
+verification {
+	file : "Composite_24"
+	property-file : ".Composite_24.gpd"
 	language : smart
 	back-annotate-to-original : true
 	test-language : java

@@ -1,0 +1,39 @@
+package supertypes
+
+import "Interfaces/Interfaces.gcd"
+
+// Abstract base for function overriding: its transitions call a lambda (isBase) and a procedure (step), which are
+// overridden in the subtypes (_19 and _20); the calls of the inherited transitions are bound to the overriding
+// functions (dynamic binding)
+@TransitionPriority = order-based
+@RegionSchedule = bottom-up
+abstract statechart _18 [
+	port Execute : requires Execute
+	port Execute2 : provides Execute2
+	port Execute3 : requires Execute3
+] {
+	var count : integer
+
+	region main {
+		initial IMain
+		state Idle
+		state Base
+		state Derived
+		state Large
+	}
+
+	transition from IMain to Idle
+	transition from Idle to Large when Execute.^execute [count > 10]
+	transition from Idle to Base when Execute.^execute [isBase(count)]
+	transition from Idle to Derived when Execute.^execute [not isBase(count)]
+	transition from Base to Idle when Execute3.execute3 / step(Execute3.execute3::value);
+	transition from Derived to Idle when Execute3.execute3 / step(Execute3.execute3::value);
+	transition from Large to Idle when Execute3.execute3 / count := 0;
+
+	// With these implementations, count remains 0, so Base is always taken (Derived and Large are not reachable)
+	lambda isBase(value : integer) : boolean := value >= 0
+
+	procedure step(value : integer) : void {
+		count := 0;
+	}
+}
