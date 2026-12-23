@@ -3298,7 +3298,13 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
     	if (hasInternalPort(adapter)) {
     		return false;
     	}
-    	
+    	// Events of the adapter's own (control) ports are not forwarded to the wrapped component:
+    	// without a queue, they would leave no trace in the model, and back-annotation would lose them
+    	List<Port> adapterPorts = adapter.getPorts();
+    	if (!adapterPorts.isEmpty()) {
+    		return false;
+    	}
+
     	List<MessageQueue> messageQueues = adapter.getMessageQueues();
 		if (messageQueues.size() != 1) {
 			return false;

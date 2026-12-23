@@ -1199,9 +1199,8 @@ class ComponentTransformer {
 				val event = portEvent.value
 				
 				val xStsInputEventVariables = event.getInputEventVariables(port)
-				if (xStsInputEventVariables.empty &&
-						// We have to keep the control ports
-						!component.ports.contains(port)) {
+				// Simplifiable adapters have no own (control) ports (see isSimplifiable)
+				if (xStsInputEventVariables.empty) {
 					removableBranchActions += branchAction // The input event is unused
 				}
 				else {
@@ -1211,7 +1210,6 @@ class ComponentTransformer {
 							.reject[xStsInputEventVariables.contains(it)].toList
 							.createVariableResetActions)
 					// Maybe more than one event variable - one port can be mapped to multiple instance ports
-					// Can be empty if it is a control port
 					for (xStsInputEventVariable : xStsInputEventVariables) {
 						branchAction.appendToAction(xStsInputEventVariable
 								.createAssignmentAction(createTrueExpression))
