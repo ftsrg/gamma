@@ -10,18 +10,19 @@
  ********************************************************************************/
 package hu.bme.mit.gamma.transformation.util.preprocessor
 
+import hu.bme.mit.gamma.expression.model.OverridableElement
 import hu.bme.mit.gamma.statechart.composite.AbstractInstancePortReference
 import hu.bme.mit.gamma.statechart.composite.AsynchronousAdapter
 import hu.bme.mit.gamma.statechart.composite.ComponentInstance
 import hu.bme.mit.gamma.statechart.composite.ComponentInstanceElementReferenceExpression
 import hu.bme.mit.gamma.statechart.composite.ComponentInstanceReferenceExpression
+import hu.bme.mit.gamma.statechart.composite.CompositeComponent
 import hu.bme.mit.gamma.statechart.composite.CompositeModelPackage
 import hu.bme.mit.gamma.statechart.interface_.Component
 import hu.bme.mit.gamma.statechart.interface_.InterfaceModelPackage
 import hu.bme.mit.gamma.statechart.interface_.Package
 import hu.bme.mit.gamma.statechart.phase.InstanceVariableReference
 import hu.bme.mit.gamma.statechart.phase.PhaseModelPackage
-import hu.bme.mit.gamma.statechart.statechart.AbstractTransition
 import hu.bme.mit.gamma.statechart.statechart.StatechartDefinition
 import hu.bme.mit.gamma.statechart.statechart.StatechartModelPackage
 import hu.bme.mit.gamma.util.GammaEcoreUtil
@@ -30,6 +31,7 @@ import java.util.Collections
 import java.util.List
 import java.util.Map
 import java.util.Set
+import org.eclipse.emf.common.util.ECollections
 import org.eclipse.emf.ecore.EClass
 import org.eclipse.emf.ecore.EObject
 import org.eclipse.emf.ecore.EReference
@@ -60,6 +62,13 @@ import static extension hu.bme.mit.gamma.statechart.derivedfeatures.StatechartMo
  * choice would follow its inherited else transition).</li>
  * <li>An <i>override</i> transition of a subtype replaces the inherited transitions with the same source state,
  * trigger and guard, i.e., they are not inherited.</li>
+ * <li>Similarly, an <i>override</i> function of a subtype replaces the inherited functions of the same kind (lambda
+ * or procedure) with the same name, parameter types and return type; the calls of the overridden functions,
+ * also in the inherited elements, are retargeted to the overriding function (dynamic binding).</li>
+ * <li>Similarly, an <i>override</i> component instance of a composite subtype replaces the inherited instance of the
+ * same kind with the same name, if its type is the same component or a subtype of it (the arguments can differ): the
+ * references to the overridden instance (e.g., in port bindings, channels and execution lists) are retargeted to
+ * the overriding instance, which takes the position of the overridden one (in the default execution order).</li>
  * <li>Execution lists (and initial execution lists) are inherited only if the subtype does not declare one:
  * a declared execution list replaces the inherited one.</li>
  * <li>Single-valued features (e.g., the capacity of asynchronous statecharts) are inherited only if they are not
@@ -184,6 +193,9 @@ class SupertypeUnfolder {
 		// The farthest supertype first, as the inherited elements precede the own ones
 		val farthestFirstSupertypes = supertypes.reverseView
 
+		// Overridden inherited elements (not copied) -> overriding elements (the nearest ones)
+		val overridingElements = <EObject, OverridableElement>newLinkedHashMap
+
 		val eClass = subtype.eClass
 		val containments = eClass.EAllContainments
 		for (containment : containments.filter[it.changeable && !it.derived]) {
@@ -210,7 +222,8 @@ class SupertypeUnfolder {
 				}
 				
 				// Removing overridden elements
-				val notOverriddenInheritedElements = subtype.removeOverriddenElements(inheritedElements)
+				val notOverriddenInheritedElements = subtype.removeOverriddenElements(
+						inheritedElements, overridingElements)
 				
 				val copies = copier.copyAll(notOverriddenInheritedElements)
 				
@@ -219,6 +232,9 @@ class SupertypeUnfolder {
 				}
 				else {
 					ownElements.addAll(0, copies)
+					if (CompositeModelPackage.Literals.COMPONENT_INSTANCE.isSuperTypeOf(containment.EReferenceType)) {
+						ownElements.placeOverridingInstances(inheritedElements, overridingElements, copier)
+					}
 				}
 			}
 			else if (subtype.eGet(containment) === null) {
@@ -240,6 +256,13 @@ class SupertypeUnfolder {
 		originalSupertypes += supertypes
 		val mapping = <EObject, EObject>newHashMap
 		mapping += copier
+		// Overridden elements are mapped to their overriding elements, so the references to them are retargeted,
+		// e.g., the calls of overridden functions in the inherited elements (dynamic binding)
+		for (overridingEntry : overridingElements.entrySet) {
+			val overridingElement = overridingEntry.value
+			mapping += overridingEntry.key -> (copier.get(overridingElement) ?: // Inherited overriding element
+					overridingElement) // Own overriding element
+		}
 		// Only the farthest supertype can be an already unfolded one (as unfolding removes the supertype reference)
 		val farthestSupertype = supertypes.last
 		if (trace.isUnfolded(farthestSupertype)) {
@@ -247,7 +270,8 @@ class SupertypeUnfolder {
 			// The elements of an already unfolded supertype include copies of elements inherited from its
 			// original supertypes; the references to the original elements must be retargeted, too
 			for (inheritedEntry : trace.getMapping(farthestSupertype).entrySet) {
-				val copy = copier.get(inheritedEntry.value)
+				val copy = copier.get(inheritedEntry.value) ?:
+						mapping.get(inheritedEntry.value) // Overridden in the subtype
 				if (copy !== null) {
 					mapping += inheritedEntry.key -> copy
 				}
@@ -256,20 +280,68 @@ class SupertypeUnfolder {
 		trace.put(subtype, originalSupertypes, mapping)
 	}
 	
-	protected def Collection<? extends EObject> removeOverriddenElements(Component subtype, Collection<? extends EObject> elements) {
-		if (subtype instanceof StatechartDefinition) {
-			val overriddenElements = newHashSet
-			
-			val transitions = elements.filter(AbstractTransition)
-			for (superType : subtype.selfAndSupertypes) {
-				val allTransitions = superType.allTransitions.filter[it.override]
-				overriddenElements += transitions
-						.filter[it.isOverriddenViaSupertypeByAny(allTransitions)]
-			}
-			
-			return elements.reject[overriddenElements.contains(it)].toList
+	/**
+	 * Returns the given inherited elements without the ones overridden by the override elements (transitions and
+	 * functions, see StatechartModelDerivedFeatures#isOverriddenBy) of the subtype or of nearer supertypes, and
+	 * puts the overridden elements and their overriding elements (the nearest ones) into the given map. Considering
+	 * the nearer supertypes makes the result independent of the unfolding order: if the subtype is unfolded before
+	 * its nearer supertypes, the elements of farther supertypes are inherited directly.
+	 */
+	protected def Collection<? extends EObject> removeOverriddenElements(Component subtype,
+			Collection<? extends EObject> elements, Map<EObject, OverridableElement> overridingElements) {
+		val overridableElements = elements.filter(OverridableElement).toList
+		if (overridableElements.empty) {
+			return elements
 		}
-		return elements
+		for (component : subtype.selfAndSupertypes) { // The subtype first, then the nearest supertypes
+			val overridingCandidates = component.overridableElements.filter[it.override].toList
+			if (!overridingCandidates.empty) {
+				for (element : overridableElements.reject[overridingElements.containsKey(it)]) {
+					val overridingElement = element.getOverridingElement(overridingCandidates)
+					if (overridingElement !== null) {
+						overridingElements += element -> overridingElement
+					}
+				}
+			}
+		}
+		return elements.reject[overridingElements.containsKey(it)].toList
+	}
+	
+	protected def List<OverridableElement> getOverridableElements(Component component) {
+		val overridableElements = <OverridableElement>newArrayList
+		overridableElements += component.functionDeclarations
+		if (component instanceof StatechartDefinition) {
+			overridableElements += component.allTransitions
+		}
+		if (component instanceof CompositeComponent) {
+			overridableElements += component.derivedComponents
+		}
+		return overridableElements
+	}
+	
+	/**
+	 * Moves the overriding instances (own instances or copies of the ones of nearer supertypes) to the positions of
+	 * the instances they override, so the default execution order of the inherited instances is kept, independently
+	 * of the unfolding order. The given elements must start with the copies of the not overridden inherited elements
+	 * (in the order of the given inherited elements).
+	 */
+	protected def void placeOverridingInstances(List<EObject> elements, List<? extends EObject> inheritedElements,
+			Map<EObject, OverridableElement> overridingElements, Map<EObject, EObject> copies) {
+		val placedElements = <EObject>newHashSet
+		var index = 0
+		for (inheritedElement : inheritedElements) {
+			val overridingElement = overridingElements.get(inheritedElement)
+			val element = if (overridingElement !== null) {
+				copies.get(overridingElement) ?: overridingElement // Copy of an inherited one or an own one
+			}
+			else {
+				copies.get(inheritedElement)
+			}
+			if (element !== null && placedElements.add(element)) {
+				ECollections.move(elements, index, element) // Moving in place (not removing from the container)
+				index++
+			}
+		}
 	}
 	
 	protected def void checkSupertypes(Component subtype, List<Component> supertypes) {
@@ -311,9 +383,19 @@ class SupertypeUnfolder {
 	 * indirectly contained) instance).
 	 */
 	def void retargetReferences(EObject root, Component rootContext) {
-		for (object : root.getSelfAndAllContentsOfType(EObject)) {
+		val objects = root.getSelfAndAllContentsOfType(EObject)
+		// The references to instances are retargeted first, as the elements referenced via instances (e.g., ports in
+		// port bindings) are looked up in the types of the retargeted (e.g., overriding) instances
+		objects.retargetReferences(rootContext, true)
+		objects.retargetReferences(rootContext, false)
+	}
+
+	protected def void retargetReferences(List<EObject> objects, Component rootContext, boolean instanceReferences) {
+		for (object : objects) {
 			for (reference : object.eClass.EAllReferences
-					.filter[!it.containment && !it.container && it.changeable && !it.derived]) {
+					.filter[!it.containment && !it.container && it.changeable && !it.derived]
+					.filter[CompositeModelPackage.Literals.COMPONENT_INSTANCE.isSuperTypeOf(it.EReferenceType) ===
+						instanceReferences]) {
 				if (object.eIsSet(reference)) {
 					if (reference.many) {
 						val values = object.eGet(reference) as List<EObject>

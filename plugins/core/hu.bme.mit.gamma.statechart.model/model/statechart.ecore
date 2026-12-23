@@ -79,9 +79,7 @@
   <eClassifiers xsi:type="ecore:EClass" name="JoinState" eSuperTypes="#//PseudoState"/>
   <eClassifiers xsi:type="ecore:EClass" name="InitialState" eSuperTypes="#//EntryState"/>
   <eClassifiers xsi:type="ecore:EClass" name="AbstractTransition" abstract="true"
-      eSuperTypes="composite.ecore#//PrioritizedElement">
-    <eStructuralFeatures xsi:type="ecore:EAttribute" name="override" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EBoolean"
-        defaultValueLiteral="false"/>
+      eSuperTypes="composite.ecore#//PrioritizedElement ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//OverridableElement">
     <eStructuralFeatures xsi:type="ecore:EReference" name="trigger" eType="ecore:EClass interface.ecore#//Trigger"
         containment="true"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="guard" eType="ecore:EClass ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Expression"

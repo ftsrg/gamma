@@ -56,6 +56,7 @@ import hu.bme.mit.gamma.expression.model.FunctionAccessExpression;
 import hu.bme.mit.gamma.expression.model.FunctionDeclaration;
 import hu.bme.mit.gamma.expression.model.IntegerTypeDefinition;
 import hu.bme.mit.gamma.expression.model.NamedElement;
+import hu.bme.mit.gamma.expression.model.OverridableElement;
 import hu.bme.mit.gamma.expression.model.ParameterDeclaration;
 import hu.bme.mit.gamma.expression.model.RationalTypeDefinition;
 import hu.bme.mit.gamma.expression.model.RecordTypeDefinition;
@@ -200,7 +201,8 @@ public class StatechartModelValidator extends ActionModelValidator {
 	}
 
 	// Component inheritance: subtypes inherit the signature (ports, composite ports, parameters)
-	// and the behavior of their supertypes; inherited elements cannot be redeclared or overridden
+	// and the behavior of their supertypes; inherited elements cannot be redeclared, only transitions, functions
+	// and component instances can be overridden (using the override keyword)
 
 	public Collection<ValidationResultMessage> checkSupertype(Component component) {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
@@ -375,12 +377,16 @@ public class StatechartModelValidator extends ActionModelValidator {
 			}
 		}
 		for (NamedElement element : elementProvider.apply(component)) {
+			if (element instanceof OverridableElement overridableElement && overridableElement.isOverride()) {
+				continue; // See the override checks
+			}
 			Component supertype = inheritedNames.get(element.getName());
 			if (supertype != null) {
 				validationResultMessages.add(
 					new ValidationResultMessage(ValidationResult.ERROR,
 						"This " + kind + " name is already used by an element inherited from " + supertype.getName() +
-							"; inherited elements cannot be redeclared or overridden",
+							"; inherited elements cannot be redeclared (only overridden, if they are transitions, functions " +
+								"or component instances)",
 								new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME, element)));
 			}
 		}
@@ -491,7 +497,133 @@ public class StatechartModelValidator extends ActionModelValidator {
 			validationResultMessages.add(
 				new ValidationResultMessage(ValidationResult.WARNING,
 					"This transition does not override any inherited transition (with the same source, trigger and guard)",
-						new ReferenceInfo(StatechartModelPackage.Literals.ABSTRACT_TRANSITION__OVERRIDE)));
+						new ReferenceInfo(ExpressionModelPackage.Literals.OVERRIDABLE_ELEMENT__OVERRIDE)));
+		}
+
+		return validationResultMessages;
+	}
+
+	public Collection<ValidationResultMessage> checkFunctionDefinitions(Component component) {
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+
+		if (component.isAbstract()) {
+			// Abstract components can declare functions without a body, which are implemented by their subtypes
+			return validationResultMessages;
+		}
+		for (FunctionDeclaration function : component.getFunctionDeclarations()) {
+			if (!StatechartModelDerivedFeatures.hasDefinition(function)) {
+				validationResultMessages.add(
+					new ValidationResultMessage(ValidationResult.ERROR,
+						"The functions of concrete components must have a body (only abstract components can declare " +
+							"functions without a body)",
+								new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME, function)));
+			}
+		}
+		// Inherited functions without a body that are not overridden by the component or a nearer supertype
+		List<FunctionDeclaration> overridingFunctions = StatechartModelDerivedFeatures
+				.getFunctionDeclarationsWithInherited(component).stream()
+					.filter(it -> it.isOverride()).toList();
+		for (Component supertype : StatechartModelDerivedFeatures.getSupertypes(component)) {
+			for (FunctionDeclaration inheritedFunction : supertype.getFunctionDeclarations()) {
+				if (!StatechartModelDerivedFeatures.hasDefinition(inheritedFunction) &&
+						!StatechartModelDerivedFeatures.isOverriddenViaSupertypeByAny(inheritedFunction, overridingFunctions)) {
+					validationResultMessages.add(
+						new ValidationResultMessage(ValidationResult.ERROR,
+							"The function " + inheritedFunction.getName() + " inherited from " + supertype.getName() +
+								" has no body; concrete components must implement it by overriding",
+									new ReferenceInfo(InterfaceModelPackage.Literals.COMPONENT__SUPERTYPE)));
+				}
+			}
+		}
+
+		return validationResultMessages;
+	}
+
+	public Collection<ValidationResultMessage> checkInstanceOverride(ComponentInstance instance) {
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+
+		if (!instance.isOverride()) {
+			return validationResultMessages;
+		}
+		if (!(instance.eContainer() instanceof CompositeComponent composite) ||
+				!StatechartModelDerivedFeatures.getDerivedComponents(composite).contains(instance)) {
+			// E.g., instances wrapped by adapters or in mission phase annotations
+			validationResultMessages.add(
+				new ValidationResultMessage(ValidationResult.ERROR,
+					"Only the instances of composite components can override inherited instances",
+						new ReferenceInfo(ExpressionModelPackage.Literals.OVERRIDABLE_ELEMENT__OVERRIDE)));
+			return validationResultMessages;
+		}
+		// The nearest inherited instance with the same name must be overridden (it overrides the farther ones);
+		// otherwise, e.g., if only a farther one were overridden, the nearer one would also be inherited
+		Optional<ComponentInstance> nearestInheritedInstance = StatechartModelDerivedFeatures.getSupertypes(composite)
+				.stream() // The nearest supertype first
+				.filter(it -> it instanceof CompositeComponent)
+				.flatMap(it -> StatechartModelDerivedFeatures.getDerivedComponents((CompositeComponent) it).stream())
+				.map(it -> (ComponentInstance) it)
+				.filter(it -> it.getName().equals(instance.getName()))
+				.findFirst();
+		if (nearestInheritedInstance.isPresent() &&
+				StatechartModelDerivedFeatures.isOverriddenBy(nearestInheritedInstance.get(), instance)) {
+			return validationResultMessages;
+		}
+		if (nearestInheritedInstance.isPresent()) {
+			validationResultMessages.add(
+				new ValidationResultMessage(ValidationResult.ERROR,
+					"This instance does not match the inherited instance with the same name: overriding instances " +
+						"must be of the same kind (synchronous or asynchronous) and their type must be the type of " +
+							"the inherited instance or its subtype",
+								new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
+		}
+		else {
+			validationResultMessages.add(
+				new ValidationResultMessage(ValidationResult.WARNING,
+					"This instance does not override any inherited instance (with the same name and a compatible type)",
+						new ReferenceInfo(ExpressionModelPackage.Literals.OVERRIDABLE_ELEMENT__OVERRIDE)));
+		}
+
+		return validationResultMessages;
+	}
+
+	public Collection<ValidationResultMessage> checkFunctionOverride(FunctionDeclaration function) {
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+
+		if (!function.isOverride()) {
+			return validationResultMessages;
+		}
+		if (!(function.eContainer() instanceof Component component)) {
+			validationResultMessages.add(
+				new ValidationResultMessage(ValidationResult.ERROR,
+					"Only the functions of components can override inherited functions",
+						new ReferenceInfo(ExpressionModelPackage.Literals.OVERRIDABLE_ELEMENT__OVERRIDE)));
+			return validationResultMessages;
+		}
+		List<Component> supertypes = StatechartModelDerivedFeatures.getSupertypes(component);
+		List<FunctionDeclaration> inheritedFunctions = supertypes.stream()
+				.flatMap(it -> it.getFunctionDeclarations().stream()).toList();
+		boolean overridesAny = inheritedFunctions.stream()
+				.anyMatch(it -> StatechartModelDerivedFeatures.isOverriddenBy(it, function));
+		if (overridesAny) {
+			return validationResultMessages;
+		}
+		// Inherited declarations with the same name (as they share a namespace)
+		boolean isNameInherited = supertypes.stream().anyMatch(it ->
+				it.getParameterDeclarations().stream().anyMatch(declaration -> declaration.getName().equals(function.getName())) ||
+				it.getFunctionDeclarations().stream().anyMatch(declaration -> declaration.getName().equals(function.getName())) ||
+				it instanceof StatechartDefinition statechart && statechart.getVariableDeclarations().stream()
+						.anyMatch(declaration -> declaration.getName().equals(function.getName())));
+		if (isNameInherited) {
+			validationResultMessages.add(
+				new ValidationResultMessage(ValidationResult.ERROR,
+					"This function does not match the inherited declaration with the same name: overriding functions " +
+						"must have the same kind (lambda or procedure), parameter types and return type",
+							new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME)));
+		}
+		else {
+			validationResultMessages.add(
+				new ValidationResultMessage(ValidationResult.WARNING,
+					"This function does not override any inherited function (with the same name and signature)",
+						new ReferenceInfo(ExpressionModelPackage.Literals.OVERRIDABLE_ELEMENT__OVERRIDE)));
 		}
 
 		return validationResultMessages;
@@ -1233,6 +1365,21 @@ public class StatechartModelValidator extends ActionModelValidator {
 		usedDeclarations.addAll(
 				ecoreUtil.getAllContentsOfType(component, VariableBinding.class).stream()
 						.map(it -> it.getStatechartVariable()).toList());
+		// Overriding functions are used if the overridden functions are used, e.g., in inherited transitions
+		List<Component> supertypes = StatechartModelDerivedFeatures.getSupertypes(component);
+		if (!supertypes.isEmpty()) {
+			Set<Declaration> usedInheritedDeclarations = supertypes.stream()
+					.flatMap(it -> ecoreUtil.getAllContentsOfType(it, DirectReferenceExpression.class).stream())
+					.map(it -> it.getDeclaration()).collect(Collectors.toSet());
+			List<FunctionDeclaration> inheritedFunctions = supertypes.stream()
+					.flatMap(it -> it.getFunctionDeclarations().stream()).toList();
+			for (FunctionDeclaration function : component.getFunctionDeclarations()) {
+				if (inheritedFunctions.stream().anyMatch(it -> usedInheritedDeclarations.contains(it) &&
+						StatechartModelDerivedFeatures.isOverriddenBy(it, function))) {
+					usedDeclarations.add(function);
+				}
+			}
+		}
 		
 		List<FunctionDeclaration> functionImplementations = StatechartModelDerivedFeatures.getFunctionImplementations(component);
 		
@@ -2387,7 +2534,8 @@ public class StatechartModelValidator extends ActionModelValidator {
 			return validationResultMessages;
 		}
 		List<ComponentInstance> ownInstances = StatechartModelDerivedFeatures.getInstances(composite);
-		for (ComponentInstance instance : StatechartModelDerivedFeatures.getInstancesWithInherited(composite)) {
+		// Overridden instances are replaced by the overriding ones
+		for (ComponentInstance instance : StatechartModelDerivedFeatures.getNotOverriddenInstancesWithInherited(composite)) {
 			if (ownInstances.contains(instance)) {
 				continue; // Checked by checkComponentInstances
 			}
@@ -3370,7 +3518,10 @@ public class StatechartModelValidator extends ActionModelValidator {
 					.map(it -> (SchedulableCompositeComponent) it)
 					.filter(it -> !it.getExecutionList().isEmpty())
 					.findFirst();
-			if (supertypeWithExecutionList.isPresent() && !components.isEmpty()) {
+			// Instances overriding inherited ones are not added instances
+			boolean addsInstances = components.stream().anyMatch(it ->
+					StatechartModelDerivedFeatures.getSelfAndOverriddenInstances(it, component).size() == 1);
+			if (supertypeWithExecutionList.isPresent() && addsInstances) {
 				validationResultMessages.add(
 					new ValidationResultMessage(ValidationResult.ERROR,
 						"This component adds component instances, so it must declare a complete execution list " +
@@ -3379,17 +3530,9 @@ public class StatechartModelValidator extends ActionModelValidator {
 			}
 			return validationResultMessages;
 		}
-		// The declared execution list must contain the inherited instances, too
-		List<ComponentInstance> allComponents = new ArrayList<ComponentInstance>();
-		List<Component> reversedSupertypes = new ArrayList<Component>(supertypes);
-		Collections.reverse(reversedSupertypes);
-		for (Component supertype : reversedSupertypes) {
-			if (supertype instanceof CompositeComponent compositeSupertype) {
-				allComponents.addAll(
-						StatechartModelDerivedFeatures.getDerivedComponents(compositeSupertype));
-			}
-		}
-		allComponents.addAll(components);
+		// The declared execution list must contain the inherited instances, too (except for the overridden ones)
+		List<ComponentInstance> allComponents = StatechartModelDerivedFeatures
+				.getNotOverriddenInstancesWithInherited(component);
 		return checkExecutionList(allComponents, executionList);
 	}
 	

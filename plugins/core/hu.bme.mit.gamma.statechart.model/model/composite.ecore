@@ -24,7 +24,7 @@
     <eStructuralFeatures xsi:type="ecore:EReference" name="executionList" upperBound="-1"
         eType="#//ComponentInstanceReferenceExpression" containment="true"/>
   </eClassifiers>
-  <eClassifiers xsi:type="ecore:EClass" name="ComponentInstance" abstract="true" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//NamedElement ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//ArgumentedElement"/>
+  <eClassifiers xsi:type="ecore:EClass" name="ComponentInstance" abstract="true" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//NamedElement ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//ArgumentedElement ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//OverridableElement"/>
   <eClassifiers xsi:type="ecore:EClass" name="AbstractPortBinding" abstract="true"
       eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element"/>
   <eClassifiers xsi:type="ecore:EClass" name="PortBinding" eSuperTypes="#//AbstractPortBinding">

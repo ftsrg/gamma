@@ -651,10 +651,12 @@ ComponentInstanceReferenceExpression returns CompositeModel::ComponentInstanceRe
 ;
 
 SynchronousComponentInstance returns CompositeModel::SynchronousComponentInstance:
+	(override?='override')? // Overrides the inherited instance with the same name (with the same type or a subtype)
 	'component' name=ID ':' type=[CompositeModel::SynchronousComponent] Arguments?
 ;
 
 AsynchronousComponentInstance returns CompositeModel::AsynchronousComponentInstance:
+	(override?='override')? // Overrides the inherited instance with the same name (with the same type or a subtype)
 	'component' name=ID ':' type=[CompositeModel::AsynchronousComponent] Arguments?
 ;
 

@@ -25,6 +25,7 @@ FunctionDeclaration returns ConstraintModel::FunctionDeclaration:
 ;
 
 ProcedureDeclaration returns ActionModel::ProcedureDeclaration:
+	(override?='override')? // Overrides the inherited function with the same name and signature (in components)
 	'procedure' name=ID ParameterDeclarationList? ':' type=Type
 	(body=Block)?
 ;

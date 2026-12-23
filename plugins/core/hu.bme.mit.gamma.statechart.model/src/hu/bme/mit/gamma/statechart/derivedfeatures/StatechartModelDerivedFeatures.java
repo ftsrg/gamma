@@ -22,6 +22,7 @@ import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.Queue;
@@ -46,6 +47,7 @@ import hu.bme.mit.gamma.expression.model.Expression;
 import hu.bme.mit.gamma.expression.model.FunctionAccessExpression;
 import hu.bme.mit.gamma.expression.model.FunctionDeclaration;
 import hu.bme.mit.gamma.expression.model.NamedElement;
+import hu.bme.mit.gamma.expression.model.OverridableElement;
 import hu.bme.mit.gamma.expression.model.ParameterDeclaration;
 import hu.bme.mit.gamma.expression.model.RecordTypeDefinition;
 import hu.bme.mit.gamma.expression.model.ReferenceExpression;
@@ -2444,10 +2446,63 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 						haveSameTriggerAndGuard(lhs, rhs);
 	}
 	
-	public static boolean isOverriddenViaSupertypeBy(AbstractTransition lhs, AbstractTransition rhs) {
-		Component statechart = getContainingComponent(lhs);
-		Component _statechart = getContainingComponent(rhs);
-		return isOverriddenBy(lhs, rhs) && isSupertypeOf(statechart, _statechart);
+	public static boolean haveSameSignature(FunctionDeclaration lhs, FunctionDeclaration rhs) {
+		List<ParameterDeclaration> lhsParameters = lhs.getParameterDeclarations();
+		List<ParameterDeclaration> rhsParameters = rhs.getParameterDeclarations();
+		if (lhsParameters.size() != rhsParameters.size()) {
+			return false;
+		}
+		for (int i = 0; i < lhsParameters.size(); i++) {
+			if (!ecoreUtil.helperEquals(lhsParameters.get(i).getType(), rhsParameters.get(i).getType())) {
+				return false;
+			}
+		}
+		return ecoreUtil.helperEquals(lhs.getType(), rhs.getType()); // Return type
+	}
+	
+	public static boolean isOverriddenBy(FunctionDeclaration lhs, FunctionDeclaration rhs) {
+		return rhs.isOverride() && // Rhs overrides lhs
+				lhs != rhs &&
+				lhs.eClass() == rhs.eClass() && // Lambda vs. procedure
+					Objects.equals(lhs.getName(), rhs.getName()) &&
+						haveSameSignature(lhs, rhs);
+	}
+	
+	/**
+	 * Returns whether rhs overrides lhs: an override instance with the same name and kind, whose type is the type of
+	 * lhs or its (direct or indirect) subtype.
+	 */
+	public static boolean isOverriddenBy(ComponentInstance lhs, ComponentInstance rhs) {
+		if (!rhs.isOverride() || lhs == rhs || lhs.eClass() != rhs.eClass() || // Synchronous vs. asynchronous
+				!Objects.equals(lhs.getName(), rhs.getName())) {
+			return false;
+		}
+		Component lhsType = getDerivedType(lhs);
+		Component rhsType = getDerivedType(rhs);
+		return lhsType != null && rhsType != null &&
+				(lhsType == rhsType || isSupertypeOf(lhsType, rhsType));
+	}
+	
+	public static boolean isOverriddenBy(OverridableElement lhs, OverridableElement rhs) {
+		if (lhs instanceof AbstractTransition lhsTransition && rhs instanceof AbstractTransition rhsTransition) {
+			return isOverriddenBy(lhsTransition, rhsTransition);
+		}
+		if (lhs instanceof FunctionDeclaration lhsFunction && rhs instanceof FunctionDeclaration rhsFunction) {
+			return isOverriddenBy(lhsFunction, rhsFunction);
+		}
+		if (lhs instanceof ComponentInstance lhsInstance && rhs instanceof ComponentInstance rhsInstance) {
+			return isOverriddenBy(lhsInstance, rhsInstance);
+		}
+		return false;
+	}
+	
+	/**
+	 * Returns whether lhs is overridden by rhs, which must be declared in a (direct or indirect) subtype of the
+	 * component of lhs.
+	 */
+	public static boolean isOverriddenViaSupertypeBy(OverridableElement lhs, OverridableElement rhs) {
+		return isOverriddenBy(lhs, rhs) &&
+				isSupertypeOf(getContainingComponent(lhs), getContainingComponent(rhs));
 	}
 	
 	public static boolean isOverriddenByAny(AbstractTransition transition,
@@ -2460,14 +2515,23 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 		return false;
 	}
 	
-	public static boolean isOverriddenViaSupertypeByAny(AbstractTransition transition,
-			Iterable<? extends AbstractTransition> transitions) {
-		for (AbstractTransition abstractTransition : transitions) {
-			if (isOverriddenViaSupertypeBy(transition, abstractTransition)) {
-				return true;
+	public static boolean isOverriddenViaSupertypeByAny(OverridableElement element,
+			Iterable<? extends OverridableElement> elements) {
+		return getOverridingElement(element, elements) != null;
+	}
+	
+	/**
+	 * Returns the first element of the given ones that overrides the given element via the supertype hierarchy
+	 * (see isOverriddenViaSupertypeBy), or null if there is none.
+	 */
+	public static <T extends OverridableElement> T getOverridingElement(OverridableElement element,
+			Iterable<? extends T> elements) {
+		for (T overridingElement : elements) {
+			if (isOverriddenViaSupertypeBy(element, overridingElement)) {
+				return overridingElement;
 			}
 		}
-		return false;
+		return null;
 	}
 	
 	public static List<Entry<Port, Event>> getPortInputEvents(Component component) {
@@ -3037,13 +3101,15 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 	 */
 	public static Set<Port> getUnusedPortsWithInherited(ComponentInstance instance, Component composite) {
 		Component type = getDerivedType(instance);
+		// The bindings and channels of the instances overridden by the given instance refer to its ports, too
+		Set<ComponentInstance> instances = getSelfAndOverriddenInstances(instance, composite);
 
 		Collection<Port> usedPorts = new ArrayList<Port>(
 			getAllContentsOfTypeWithInherited(composite, InstancePortReference.class).stream()
-				.filter(it -> it.getInstance() == instance)
+				.filter(it -> instances.contains(it.getInstance()))
 				.map(it -> it.getPort()).toList());
 		getAllContentsOfTypeWithInherited(composite, InstanceCompositePortReference.class).stream()
-				.filter(it -> it.getInstance() == instance)
+				.filter(it -> instances.contains(it.getInstance()))
 				.forEach(it -> usedPorts.addAll(
 						getAllPorts(it.getCompositePort())));
 
@@ -4111,6 +4177,35 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 		abstractPorts.addAll(
 				getAllCompositePortsWithInherited(component));
 		return abstractPorts;
+	}
+
+	/**
+	 * Returns the instances of the given component and its supertypes, except for the instances overridden in the
+	 * given component or in a supertype nearer than the one declaring the overridden instance.
+	 */
+	public static List<ComponentInstance> getNotOverriddenInstancesWithInherited(Component component) {
+		List<ComponentInstance> instances = getInstancesWithInherited(component);
+		List<ComponentInstance> overridingInstances = instances.stream()
+				.filter(it -> it.isOverride()).toList();
+		return instances.stream()
+				.filter(it -> !isOverriddenViaSupertypeByAny(it, overridingInstances)).toList();
+	}
+
+	/**
+	 * Returns the given instance and the instances of the supertypes of the given component overridden by it.
+	 */
+	public static Set<ComponentInstance> getSelfAndOverriddenInstances(ComponentInstance instance,
+			Component component) {
+		Set<ComponentInstance> instances = new LinkedHashSet<ComponentInstance>();
+		instances.add(instance);
+		if (instance.isOverride()) {
+			for (ComponentInstance inheritedInstance : getInstancesWithInherited(component)) {
+				if (isOverriddenViaSupertypeBy(inheritedInstance, instance)) {
+					instances.add(inheritedInstance);
+				}
+			}
+		}
+		return instances;
 	}
 
 	public static List<ComponentInstance> getInstancesWithInherited(Component component) {

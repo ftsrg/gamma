@@ -90,6 +90,7 @@ FunctionDeclaration:
 ;
 
 LambdaDeclaration returns LambdaDeclaration:
+	(override?='override')? // Overrides the inherited function with the same name and signature (in components)
 	'lambda' name=ID ParameterDeclarationList? ':' type=Type ( ':=' expression=Expression )?
 ;
 

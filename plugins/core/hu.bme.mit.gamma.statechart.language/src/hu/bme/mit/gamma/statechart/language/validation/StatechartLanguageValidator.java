@@ -19,6 +19,7 @@ import org.eclipse.xtext.validation.Check;
 
 import hu.bme.mit.gamma.expression.model.ArgumentedElement;
 import hu.bme.mit.gamma.expression.model.ElseExpression;
+import hu.bme.mit.gamma.expression.model.FunctionDeclaration;
 import hu.bme.mit.gamma.expression.model.NamedElement;
 import hu.bme.mit.gamma.expression.model.VariableDeclaration;
 import hu.bme.mit.gamma.statechart.composite.AbstractAsynchronousCompositeComponent;
@@ -143,6 +144,21 @@ public class StatechartLanguageValidator extends AbstractStatechartLanguageValid
 	@Check
 	public void checkTransitionOverride(Transition transition) {
 		handleValidationResultMessage(statechartModelValidator.checkTransitionOverride(transition));
+	}
+
+	@Check
+	public void checkFunctionDefinitions(Component component) {
+		handleValidationResultMessage(statechartModelValidator.checkFunctionDefinitions(component));
+	}
+
+	@Check
+	public void checkInstanceOverride(ComponentInstance instance) {
+		handleValidationResultMessage(statechartModelValidator.checkInstanceOverride(instance));
+	}
+
+	@Check
+	public void checkFunctionOverride(FunctionDeclaration function) {
+		handleValidationResultMessage(statechartModelValidator.checkFunctionOverride(function));
 	}
 
 	@Check
