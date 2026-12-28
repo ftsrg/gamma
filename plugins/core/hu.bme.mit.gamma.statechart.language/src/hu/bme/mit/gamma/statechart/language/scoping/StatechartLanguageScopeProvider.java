@@ -17,7 +17,6 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EReference;
@@ -30,7 +29,6 @@ import org.eclipse.xtext.xbase.lib.IterableExtensions;
 
 import com.google.common.base.Objects;
 import com.google.common.collect.Iterables;
-import com.google.common.collect.Lists;
 
 import hu.bme.mit.gamma.action.model.Action;
 import hu.bme.mit.gamma.expression.model.Declaration;
@@ -99,17 +97,60 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 		super.util = StatechartUtil.INSTANCE;
 	}
 	
+	/**
+	 * Returns the scope of the given reference, in which the members of the own and imported packages can be referred
+	 * to by their qualified names, too (e.g., ~package::member), see {@link PackageMemberScope}.
+	 */
 	@Override
 	public IScope getScope(final EObject context, final EReference reference) {
+		IScope scope = getUnqualifiedScope(context, reference);
+		if (PackageMemberScope.isPackageMemberReference(reference)) {
+			Package containingPackage = ecoreUtil.getSelfOrContainerOfType(context, Package.class);
+			if (containingPackage != null) {
+				List<Package> packages = getPackagesInResolutionOrder(containingPackage);
+				return new PackageMemberScope(scope, packages, reference.getEReferenceType());
+			}
+		}
+		return scope;
+	}
+
+	// Package members
+
+	/**
+	 * Returns the given package and its imports in the order in which the simple names of their members are resolved:
+	 * the members of the own package shadow the same-named members of the imported packages, and the members of an
+	 * import shadow the same-named members of the subsequent imports (the same order is used for every kind of
+	 * package member, i.e., components, interfaces, type declarations, constants and functions).
+	 */
+	protected List<Package> getPackagesInResolutionOrder(Package _package) {
+		return new ArrayList<Package>(
+				StatechartModelDerivedFeatures.getSelfAndImports(_package)); // Own package, then the imports in order
+	}
+
+	/**
+	 * Returns the members of the package containing the given context and of its imports in resolution order
+	 * (see {@link #getPackagesInResolutionOrder(Package)}), so the first member with a given name is visible.
+	 */
+	protected <T> List<T> getPackageMembers(EObject context,
+			java.util.function.Function<? super Package, ? extends Collection<? extends T>> getMembers) {
+		Package _package = StatechartModelDerivedFeatures.getContainingPackage(context);
+		List<T> members = new ArrayList<T>();
+		for (Package resolvedPackage : getPackagesInResolutionOrder(_package)) {
+			members.addAll(
+					getMembers.apply(resolvedPackage));
+		}
+		return members;
+	}
+
+	protected IScope getUnqualifiedScope(final EObject context, final EReference reference) {
 
 		// Statechart
 
 		try {
 			// Inheritance
 			if (reference == InterfaceModelPackage.Literals.COMPONENT__SUPERTYPE) {
-				Package parentPackage = StatechartModelDerivedFeatures.getContainingPackage(context);
 				// Only components of the same kind can be supertypes
-				List<Component> components = StatechartModelDerivedFeatures.getAllComponents(parentPackage).stream()
+				List<Component> components = getPackageMembers(context, Package::getComponents).stream()
 						.filter(it -> it != context && it.eClass() == context.eClass()).toList();
 				return Scopes.scopeFor(components);
 			}
@@ -118,8 +159,7 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 					reference == ContractModelPackage.Literals.ADAPTIVE_CONTRACT_ANNOTATION__MONITORED_COMPONENT ||
 					context instanceof ScenarioContractAnnotation && // Scenario contract
 					reference == ContractModelPackage.Literals.SCENARIO_CONTRACT_ANNOTATION__MONITORED_COMPONENT) {
-				Package parentPackage = StatechartModelDerivedFeatures.getContainingPackage(context);
-				Set<Component> allComponents = StatechartModelDerivedFeatures.getAllComponents(parentPackage);
+				List<Component> allComponents = getPackageMembers(context, Package::getComponents);
 				// If we want to merge adaptive scenario and behavior descriptions, it makes sense to monitor the parent statechart
 				// StatechartDefinition parentStatechart = StatechartModelDerivedFeatures.getContainingStatechart(context);
 				// allComponents.remove(parentStatechart);
@@ -127,10 +167,9 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 			}
 			if (context instanceof StateContractAnnotation &&
 					reference == ContractModelPackage.Literals.STATE_CONTRACT_ANNOTATION__CONTRACT_STATECHART) {
-				Package parentPackage = StatechartModelDerivedFeatures.getContainingPackage(context);
 				StatechartDefinition parentStatechart = StatechartModelDerivedFeatures.getContainingStatechart(context);
-				Set<StatechartDefinition> allComponents = StatechartModelDerivedFeatures.getAllStatechartComponents(parentPackage);
-				allComponents.remove(parentStatechart);
+				List<Component> allComponents = getPackageMembers(context, Package::getComponents).stream()
+						.filter(it -> it instanceof StatechartDefinition && it != parentStatechart).toList();
 				return Scopes.scopeFor(allComponents);
 			}
 			// Phase
@@ -310,13 +349,13 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 					reference == InterfaceModelPackage.Literals.INTERFACE_REALIZATION__INTERFACE ||
 					reference == StatechartModelPackage.Literals.EVENT_ANY_PORT_REFERENCE__INTERFACE || 
 					reference == InterfaceModelPackage.Literals.EVENT_ANY_PORT_PARAMETER_REFERENCE_EXPRESSION__INTERFACE) {
-				Package gammaPackage = StatechartModelDerivedFeatures.getContainingPackage(context);
-				if (!gammaPackage.getImports().isEmpty()) {
-					Set<Interface> interfaces = new HashSet<Interface>();
-					gammaPackage.getImports().stream()
-							.map(it -> it.getInterfaces()).forEach(it -> interfaces.addAll(it));
-					return Scopes.scopeFor(interfaces);
-				}
+				List<Interface> interfaces = getPackageMembers(context, Package::getInterfaces);
+				return Scopes.scopeFor(interfaces);
+			}
+			if (reference == InterfaceModelPackage.Literals.INTERFACE__PARENTS) {
+				List<Interface> interfaces = getPackageMembers(context, Package::getInterfaces).stream()
+						.filter(it -> it != context).toList();
+				return Scopes.scopeFor(interfaces);
 			}
 			if (reference == CompositeModelPackage.Literals.PORT_BINDING__COMPOSITE_SYSTEM_PORT) {
 				// Valid in the case of mission phase statecharts?
@@ -371,15 +410,15 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 			}
 			// Types
 			if (context instanceof SynchronousComponentInstance && reference == CompositeModelPackage.Literals.SYNCHRONOUS_COMPONENT_INSTANCE__TYPE) {
-				Package _package = StatechartModelDerivedFeatures.getContainingPackage(context);
-				Set<SynchronousComponent> components = StatechartModelDerivedFeatures.getAllSynchronousComponents(_package);
-				components.remove(context.eContainer());
+				EObject container = context.eContainer();
+				List<Component> components = getPackageMembers(context, Package::getComponents).stream()
+						.filter(it -> it instanceof SynchronousComponent && it != container).toList();
 				return Scopes.scopeFor(components);
 			}
 			if (context instanceof AsynchronousComponentInstance && reference == CompositeModelPackage.Literals.ASYNCHRONOUS_COMPONENT_INSTANCE__TYPE) {
-				Package _package = StatechartModelDerivedFeatures.getContainingPackage(context);
-				Set<AsynchronousComponent> components = StatechartModelDerivedFeatures.getAllAsynchronousComponents(_package);
-				components.remove(context.eContainer());
+				EObject container = context.eContainer();
+				List<Component> components = getPackageMembers(context, Package::getComponents).stream()
+						.filter(it -> it instanceof AsynchronousComponent && it != container).toList();
 				return Scopes.scopeFor(components);
 			}
 			if (reference == CompositeModelPackage.Literals.COMPONENT_INSTANCE_REFERENCE_EXPRESSION__COMPONENT_INSTANCE) {
@@ -528,7 +567,9 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 				}
 				// 3. Imports
 				Package containingPackage = StatechartModelDerivedFeatures.getContainingPackage(context);
-				List<Package> imports = Lists.reverse(containingPackage.getImports()); // Latter imports are stronger
+				// Earlier imports are stronger (see getPackagesInResolutionOrder): in each iteration, the scope built
+				// so far becomes the inner scope and the next import becomes its parent
+				List<Package> imports = containingPackage.getImports();
 				for (Package _import : imports) {
 					IScope parent = super.getScope(_import, reference);
 					scope = new SimpleScope(parent, scope.getAllElements());

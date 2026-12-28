@@ -1260,6 +1260,9 @@ public class StatechartModelValidator extends ActionModelValidator {
 				.stream().map(it -> it.getReference()).collect(Collectors.toSet());
 		
 		// Collecting the used components and interfaces
+		for (Interface _interface : _package.getInterfaces()) {
+			usedInterfaces.addAll(_interface.getParents());
+		}
 		for (Component component : _package.getComponents()) {
 			for (Port port : component.getPorts()) {
 				usedInterfaces.add(port.getInterfaceRealization().getInterface());

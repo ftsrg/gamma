@@ -10,9 +10,11 @@
  ********************************************************************************/
 package hu.bme.mit.gamma.action.language;
 
+import org.eclipse.xtext.conversion.IValueConverterService;
 import org.eclipse.xtext.formatting.IFormatter;
 
 import hu.bme.mit.gamma.action.language.formatting.ActionLanguageFormatter;
+import hu.bme.mit.gamma.expression.language.scoping.GammaValueConverterService;
 
 /**
  * Use this class to register components to be used at runtime / without the Equinox extension registry.
@@ -24,4 +26,8 @@ public class ActionLanguageRuntimeModule extends AbstractActionLanguageRuntimeMo
 		return ActionLanguageFormatter.class;
 	}
 	
+	@Override
+	public Class<? extends IValueConverterService> bindIValueConverterService() {
+		return GammaValueConverterService.class;
+	}
 }

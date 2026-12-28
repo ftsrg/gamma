@@ -14,6 +14,7 @@ import hu.bme.mit.gamma.property.language.formatting.PropertyLanguageFormatter
 import hu.bme.mit.gamma.property.language.linking.PropertyLanguageLinker
 import hu.bme.mit.gamma.property.language.serializing.PropertyLanguageCrossReferenceSerializer
 import org.eclipse.xtext.serializer.tokens.ICrossReferenceSerializer
+import hu.bme.mit.gamma.expression.language.scoping.GammaValueConverterService
 
 /**
  * Use this class to register components to be used at runtime / without the Equinox extension registry.
@@ -34,4 +35,7 @@ class PropertyLanguageRuntimeModule extends AbstractPropertyLanguageRuntimeModul
 		return PropertyLanguageCrossReferenceSerializer
 	}
 	
+	override bindIValueConverterService() {
+		return GammaValueConverterService
+	}
 }

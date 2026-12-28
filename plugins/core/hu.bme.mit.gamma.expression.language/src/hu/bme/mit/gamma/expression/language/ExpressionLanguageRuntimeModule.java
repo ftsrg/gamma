@@ -10,6 +10,7 @@
  ********************************************************************************/
 package hu.bme.mit.gamma.expression.language;
 
+import org.eclipse.xtext.conversion.IValueConverterService;
 import org.eclipse.xtext.formatting.IFormatter;
 import org.eclipse.xtext.scoping.IScopeProvider;
 
@@ -17,6 +18,7 @@ import com.google.inject.Binder;
 
 import hu.bme.mit.gamma.expression.language.formatting.ExpressionLanguageFormatter;
 import hu.bme.mit.gamma.expression.language.scoping.ExpressionLanguageScopeProvider;
+import hu.bme.mit.gamma.expression.language.scoping.GammaValueConverterService;
 
 /**
  * Use this class to register components to be used at runtime / without the Equinox extension registry.
@@ -36,4 +38,8 @@ public class ExpressionLanguageRuntimeModule extends AbstractExpressionLanguageR
 		binder.bind(org.eclipse.xtext.scoping.IScopeProvider.class).annotatedWith(org.eclipse.xtext.serializer.tokens.SerializerScopeProviderBinding.class).to(ExpressionLanguageScopeProvider.class);
 	}
 	
+	@Override
+	public Class<? extends IValueConverterService> bindIValueConverterService() {
+		return GammaValueConverterService.class;
+	}
 }

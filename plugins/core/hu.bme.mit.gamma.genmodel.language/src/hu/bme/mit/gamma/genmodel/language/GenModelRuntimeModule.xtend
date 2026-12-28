@@ -12,6 +12,7 @@ package hu.bme.mit.gamma.genmodel.language
 
 import hu.bme.mit.gamma.genmodel.language.formatting.GenModelFormatter
 import hu.bme.mit.gamma.genmodel.language.linking.GenModelLinker
+import hu.bme.mit.gamma.expression.language.scoping.GammaValueConverterService
 
 /**
  * Use this class to register components to be used at runtime / without the Equinox extension registry.
@@ -27,4 +28,7 @@ class GenModelRuntimeModule extends AbstractGenModelRuntimeModule {
 		return GenModelFormatter
 	}
 	
+	override bindIValueConverterService() {
+		return GammaValueConverterService
+	}
 }

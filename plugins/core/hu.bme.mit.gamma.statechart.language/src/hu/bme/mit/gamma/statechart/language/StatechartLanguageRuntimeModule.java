@@ -10,13 +10,17 @@
  ********************************************************************************/
 package hu.bme.mit.gamma.statechart.language;
 
+import org.eclipse.xtext.conversion.IValueConverterService;
 import org.eclipse.xtext.formatting.IFormatter;
 import org.eclipse.xtext.linking.ILinkingService;
+import org.eclipse.xtext.naming.IQualifiedNameConverter;
 import org.eclipse.xtext.scoping.IScopeProvider;
 import org.eclipse.xtext.serializer.tokens.ICrossReferenceSerializer;
 
 import com.google.inject.Binder;
 
+import hu.bme.mit.gamma.expression.language.scoping.GammaQualifiedNameConverter;
+import hu.bme.mit.gamma.expression.language.scoping.GammaValueConverterService;
 import hu.bme.mit.gamma.statechart.language.formatting.StatechartLanguageFormatter;
 import hu.bme.mit.gamma.statechart.language.linking.StatechartLanguageLinker;
 import hu.bme.mit.gamma.statechart.language.scoping.StatechartLanguageScopeProvider;
@@ -54,4 +58,13 @@ public class StatechartLanguageRuntimeModule extends AbstractStatechartLanguageR
 	}	
 	//
 	
+	// Qualified names of package members, e.g., ~package::member
+	public Class<? extends IQualifiedNameConverter> bindIQualifiedNameConverter() {
+		return GammaQualifiedNameConverter.class;
+	}
+	
+	@Override
+	public Class<? extends IValueConverterService> bindIValueConverterService() {
+		return GammaValueConverterService.class;
+	}
 }

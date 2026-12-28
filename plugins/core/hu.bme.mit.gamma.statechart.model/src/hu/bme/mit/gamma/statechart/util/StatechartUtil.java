@@ -128,16 +128,19 @@ public class StatechartUtil extends ActionUtil {
 	
 	// Extending super methods
 	
+	/**
+	 * Returns the type declarations of the package containing the given context and of its imports in the order in
+	 * which their simple names are resolved: own package first, then the imports in order (the first type declaration
+	 * with a given name is visible).
+	 */
 	@Override
 	public Collection<TypeDeclaration> getTypeDeclarations(EObject context) {
 		Package _package = ecoreUtil.getSelfOrContainerOfType(context, Package.class);
 		List<TypeDeclaration> types = new ArrayList<TypeDeclaration>();
-		for (Package _import :_package.getImports()) {
+		for (Package resolvedPackage : StatechartModelDerivedFeatures.getSelfAndImports(_package)) {
 			types.addAll(
-					_import.getTypeDeclarations());
+					resolvedPackage.getTypeDeclarations());
 		}
-		types.addAll(
-				_package.getTypeDeclarations());
 		return types;
 	}
 	

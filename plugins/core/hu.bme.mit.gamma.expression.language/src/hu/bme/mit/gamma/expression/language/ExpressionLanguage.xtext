@@ -107,7 +107,18 @@ TypeDeclaration returns TypeDeclaration:
 ;
 
 TypeReference returns TypeReference:
-	reference=[TypeDeclaration]
+	reference=[TypeDeclaration|PossiblyQualifiedName]
+;
+
+// Names of the members of packages, which can be qualified by the names of their packages: ~package::member or
+// global::package::member (without whitespace), e.g., to distinguish the same-named members of imported packages
+
+PossiblyQualifiedName hidden():
+	ID | QualifiedName
+;
+
+QualifiedName hidden():
+	('~' | 'global' '::') ID '::' ID
 ;
 
 TypeDefinition returns TypeDefinition:
@@ -302,11 +313,11 @@ ReferenceExpression returns Expression: // So it can be overriden
 ;
 
 AbstractDirectReferenceExpression returns AbstractDirectReferenceExpression:
-	declaration=[ValueDeclaration]
+	declaration=[ValueDeclaration|PossiblyQualifiedName]
 ;
 
 DirectReferenceExpression returns DirectReferenceExpression:
-	declaration=[ValueDeclaration]
+	declaration=[ValueDeclaration|PossiblyQualifiedName]
 ;
 
 // Lvalue expressions, e.g., the left-hand sides of assignments (also used by subgrammars)
@@ -369,7 +380,7 @@ FalseExpression returns FalseExpression:
 ;
 
 RecordLiteralExpression:
-	'#' typeDeclaration=[TypeDeclaration] '{' (fieldAssignments+=FieldAssignment)(',' fieldAssignments+=FieldAssignment)* '}'
+	'#' typeDeclaration=[TypeDeclaration|PossiblyQualifiedName] '{' (fieldAssignments+=FieldAssignment)(',' fieldAssignments+=FieldAssignment)* '}'
 ;
 
 FieldAssignment:

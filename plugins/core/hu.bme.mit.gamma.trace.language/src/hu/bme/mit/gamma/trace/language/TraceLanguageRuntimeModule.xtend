@@ -18,6 +18,7 @@ import hu.bme.mit.gamma.trace.language.serializing.TraceLanguageCrossReferenceSe
 import org.eclipse.xtext.scoping.IScopeProvider
 import org.eclipse.xtext.serializer.tokens.ICrossReferenceSerializer
 import org.eclipse.xtext.serializer.tokens.SerializerScopeProviderBinding
+import hu.bme.mit.gamma.expression.language.scoping.GammaValueConverterService
 
 /**
  * Use this class to register components to be used at runtime / without the Equinox extension registry.
@@ -48,4 +49,7 @@ class TraceLanguageRuntimeModule extends AbstractTraceLanguageRuntimeModule {
 		return TraceLanguageCrossReferenceSerializer
 	}
 	
+	override bindIValueConverterService() {
+		return GammaValueConverterService
+	}
 }

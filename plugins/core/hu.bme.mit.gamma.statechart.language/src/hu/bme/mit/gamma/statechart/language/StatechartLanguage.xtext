@@ -158,7 +158,7 @@ AnyPortEventReference returns AnyPortEventReference:
 ;
 
 EventAnyPortReference returns EventAnyPortReference:
-	'any' '.'(interface=[InterfaceModel::Interface] '.')? event=[InterfaceModel::Event]
+	'any' '.'(interface=[InterfaceModel::Interface|PossiblyQualifiedName] '.')? event=[InterfaceModel::Event]
 ;
 
 PortEventReference returns PortEventReference:
@@ -170,7 +170,7 @@ Port returns InterfaceModel::Port:
 ;
 
 InterfaceRealization returns InterfaceModel::InterfaceRealization:
-	realizationMode=RealizationMode interface=[InterfaceModel::Interface]
+	realizationMode=RealizationMode interface=[InterfaceModel::Interface|PossiblyQualifiedName]
 ;
 
 enum RealizationMode returns InterfaceModel::RealizationMode:
@@ -186,7 +186,7 @@ SynchronousStatechartDefinition returns SynchronousStatechartDefinition:
 	(abstract?='abstract')? 'statechart' name=ID
 	ParameterDeclarationList?
 	ComponentPorts
-	('extends' supertype=[SynchronousStatechartDefinition])? '{'
+	('extends' supertype=[SynchronousStatechartDefinition|PossiblyQualifiedName])? '{'
 		StatechartBody
 	'}'
 ;
@@ -197,7 +197,7 @@ AsynchronousStatechartDefinition returns AsynchronousStatechartDefinition:
 	(abstract?='abstract')? 'statechart' name=ID ('capacity' '(' capacity=Expression ')')?
 	ParameterDeclarationList?
 	ComponentPorts
-	('extends' supertype=[AsynchronousStatechartDefinition])? '{'
+	('extends' supertype=[AsynchronousStatechartDefinition|PossiblyQualifiedName])? '{'
 		StatechartBody
 	'}'
 ;
@@ -275,7 +275,7 @@ ScenarioAllowedWaitingAnnotation returns ContractModel::ScenarioAllowedWaitAnnot
 ;
 
 ScenarioContractAnnotation returns ContractModel::ScenarioContractAnnotation:
-	'@ScenarioContractStatechart' '=' monitoredComponent=[InterfaceModel::Component] '(' scenarioType = NotDefinedEventMode ')'
+	'@ScenarioContractStatechart' '=' monitoredComponent=[InterfaceModel::Component|PossiblyQualifiedName] '(' scenarioType = NotDefinedEventMode ')'
 ;
 
 enum NotDefinedEventMode returns ContractModel::NotDefinedEventMode: 
@@ -283,7 +283,7 @@ enum NotDefinedEventMode returns ContractModel::NotDefinedEventMode:
 ;
 
 AdaptiveContractAnnotation returns ContractModel::AdaptiveContractAnnotation:
-	'@AdaptiveContractStatechart' '=' monitoredComponent=[InterfaceModel::Component]
+	'@AdaptiveContractStatechart' '=' monitoredComponent=[InterfaceModel::Component|PossiblyQualifiedName]
 ;
 
 MissionPhaseAnnotation returns PhaseModel::MissionPhaseAnnotation:
@@ -378,7 +378,7 @@ SpecialStateAnnotation returns ContractModel::SpecialStateAnnotation :
 
 StateContractAnnotation returns ContractModel::StateContractAnnotation:
 	'@StatechartContract' (linkType=LinkType)? (hasHistory?='history')?
-		'=' contractStatechart=[StatechartDefinition] Arguments?
+		'=' contractStatechart=[StatechartDefinition|PossiblyQualifiedName] Arguments?
 ;
 
 enum LinkType returns ContractModel::LinkType:
@@ -474,7 +474,7 @@ CascadeCompositeComponent returns CompositeModel::CascadeCompositeComponent:
 	(abstract?='abstract')? 'cascade' name=ID
 	ParameterDeclarationList?
 	ComponentPorts
-	('extends' supertype=[CompositeModel::CascadeCompositeComponent])? '{'
+	('extends' supertype=[CompositeModel::CascadeCompositeComponent|PossiblyQualifiedName])? '{'
 		SynchronousCompositeContents
 		('initial' 'execute' initialExecutionList+=AtomicComponentInstanceReferenceExpression
 				(',' initialExecutionList+=AtomicComponentInstanceReferenceExpression)*)?
@@ -488,7 +488,7 @@ SynchronousCompositeComponent returns CompositeModel::SynchronousCompositeCompon
 	(abstract?='abstract')? 'sync' name=ID
 	ParameterDeclarationList?
 	ComponentPorts
-	('extends' supertype=[CompositeModel::SynchronousCompositeComponent])? '{'
+	('extends' supertype=[CompositeModel::SynchronousCompositeComponent|PossiblyQualifiedName])? '{'
 		SynchronousCompositeContents
 	'}'
 ;
@@ -510,7 +510,7 @@ AsynchronousCompositeComponent returns CompositeModel::AsynchronousCompositeComp
 	(abstract?='abstract')? 'async' name=ID
 	ParameterDeclarationList?
 	ComponentPorts
-	('extends' supertype=[CompositeModel::AsynchronousCompositeComponent])? '{'
+	('extends' supertype=[CompositeModel::AsynchronousCompositeComponent|PossiblyQualifiedName])? '{'
 		AsynchronousCompositeContents
 	'}'
 ;
@@ -520,7 +520,7 @@ ScheduledAsynchronousCompositeComponent returns CompositeModel::ScheduledAsynchr
 	(abstract?='abstract')? 'scheduled-async' name=ID
 	ParameterDeclarationList?
 	ComponentPorts
-	('extends' supertype=[CompositeModel::ScheduledAsynchronousCompositeComponent])? '{'
+	('extends' supertype=[CompositeModel::ScheduledAsynchronousCompositeComponent|PossiblyQualifiedName])? '{'
 		AsynchronousCompositeContents
 		('initial' 'execute' initialExecutionList+=AtomicComponentInstanceReferenceExpression
 				(',' initialExecutionList+=AtomicComponentInstanceReferenceExpression)*)?
@@ -652,12 +652,12 @@ ComponentInstanceReferenceExpression returns CompositeModel::ComponentInstanceRe
 
 SynchronousComponentInstance returns CompositeModel::SynchronousComponentInstance:
 	(override?='override')? // Overrides the inherited instance with the same name (with the same type or a subtype)
-	'component' name=ID ':' type=[CompositeModel::SynchronousComponent] Arguments?
+	'component' name=ID ':' type=[CompositeModel::SynchronousComponent|PossiblyQualifiedName] Arguments?
 ;
 
 AsynchronousComponentInstance returns CompositeModel::AsynchronousComponentInstance:
 	(override?='override')? // Overrides the inherited instance with the same name (with the same type or a subtype)
-	'component' name=ID ':' type=[CompositeModel::AsynchronousComponent] Arguments?
+	'component' name=ID ':' type=[CompositeModel::AsynchronousComponent|PossiblyQualifiedName] Arguments?
 ;
 
 Channel returns CompositeModel::Channel:
@@ -683,7 +683,7 @@ CompositeChannel returns CompositeModel::CompositeChannel:
 
 Interface returns InterfaceModel::Interface:
 	{InterfaceModel::Interface}
-	'interface' name=ID ('extends' (parents+=[InterfaceModel::Interface]) (',' (parents+=[InterfaceModel::Interface]))* )? '{'
+	'interface' name=ID ('extends' (parents+=[InterfaceModel::Interface|PossiblyQualifiedName]) (',' (parents+=[InterfaceModel::Interface|PossiblyQualifiedName]))* )? '{'
 		(eventDeclarations+=EventDeclaration)*
 		(functionDeclarations+=FunctionDeclaration | 
 			variableDeclarations+=VariableDeclaration)*
@@ -731,7 +731,7 @@ EventParameterReferenceExpression returns InterfaceModel::EventParameterReferenc
 	port=[InterfaceModel::Port] '.' event=[InterfaceModel::Event] '::' declaration=[ExpressionModel::ParameterDeclaration];
 
 EventAnyPortParameterReferenceExpression returns InterfaceModel::EventAnyPortParameterReferenceExpression:
-	'any' '.'(interface=[InterfaceModel::Interface] '.')? event=[InterfaceModel::Event] '::' declaration=[ExpressionModel::ParameterDeclaration];
+	'any' '.'(interface=[InterfaceModel::Interface|PossiblyQualifiedName] '.')? event=[InterfaceModel::Event] '::' declaration=[ExpressionModel::ParameterDeclaration];
 
 InterfaceParameterReferenceExpression returns InterfaceModel::InterfaceParameterReferenceExpression:
 	// this is a placeholder for the language to be unambiguous

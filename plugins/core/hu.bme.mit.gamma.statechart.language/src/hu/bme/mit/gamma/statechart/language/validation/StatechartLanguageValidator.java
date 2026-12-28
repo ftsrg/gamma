@@ -13,10 +13,16 @@ package hu.bme.mit.gamma.statechart.language.validation;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.stream.Collectors;
 
+import org.eclipse.emf.common.util.TreeIterator;
 import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.ecore.EReference;
+import org.eclipse.xtext.nodemodel.INode;
+import org.eclipse.xtext.nodemodel.util.NodeModelUtils;
 import org.eclipse.xtext.validation.Check;
 
+import hu.bme.mit.gamma.expression.language.scoping.GammaQualifiedNameConverter;
 import hu.bme.mit.gamma.expression.model.ArgumentedElement;
 import hu.bme.mit.gamma.expression.model.ElseExpression;
 import hu.bme.mit.gamma.expression.model.FunctionDeclaration;
@@ -52,6 +58,7 @@ import hu.bme.mit.gamma.statechart.interface_.Interface;
 import hu.bme.mit.gamma.statechart.interface_.Package;
 import hu.bme.mit.gamma.statechart.interface_.Port;
 import hu.bme.mit.gamma.statechart.interface_.TimeSpecification;
+import hu.bme.mit.gamma.statechart.language.scoping.PackageMemberScope;
 import hu.bme.mit.gamma.statechart.phase.MissionPhaseStateAnnotation;
 import hu.bme.mit.gamma.statechart.phase.VariableBinding;
 import hu.bme.mit.gamma.statechart.statechart.AnyPortEventReference;
@@ -251,7 +258,57 @@ public class StatechartLanguageValidator extends AbstractStatechartLanguageValid
 	public void checkImports(Package _package) {
 		handleValidationResultMessage(statechartModelValidator.checkImports(_package));
 	}
-	
+
+	@Check
+	public void checkAmbiguousPackageMemberReferences(Package _package) {
+		// Simple names referring to members of imported packages, whose names are declared in multiple packages
+		// (members of the own package shadow the same-named members of the imported packages)
+		List<Package> packages = new ArrayList<Package>();
+		packages.add(_package);
+		packages.addAll(_package.getImports());
+		for (TreeIterator<EObject> iterator = _package.eAllContents(); iterator.hasNext(); ) {
+			EObject object = iterator.next();
+			for (EReference reference : object.eClass().getEAllReferences()) {
+				if (reference.isContainment() || reference.isContainer() || reference.isDerived() ||
+						!object.eIsSet(reference) || !PackageMemberScope.isPackageMemberReference(reference)) {
+					continue;
+				}
+				Object value = object.eGet(reference);
+				List<?> targets = reference.isMany() ? (List<?>) value : List.of(value);
+				List<INode> nodes = NodeModelUtils.findNodesForFeature(object, reference);
+				if (nodes.size() != targets.size()) {
+					continue;
+				}
+				for (int i = 0; i < targets.size(); i++) {
+					String name = NodeModelUtils.getTokenText(nodes.get(i));
+					if (!(targets.get(i) instanceof NamedElement target) || target.eIsProxy() ||
+							name.contains(GammaQualifiedNameConverter.DELIMITER) ||
+							!(target.eContainer() instanceof Package targetPackage) || targetPackage == _package) {
+						continue;
+					}
+					List<Package> declaringPackages = new ArrayList<Package>();
+					for (Package declaringPackage : packages) {
+						for (NamedElement member : PackageMemberScope.getMembers(declaringPackage)) {
+							if (reference.getEReferenceType().isInstance(member) && name.equals(member.getName()) &&
+									!declaringPackages.contains(declaringPackage)) {
+								declaringPackages.add(declaringPackage);
+							}
+						}
+					}
+					if (declaringPackages.size() > 1) {
+						String qualifiedName = GammaQualifiedNameConverter.PREFIX + targetPackage.getName() +
+								GammaQualifiedNameConverter.DELIMITER + name;
+						warning("'" + name + "' is declared in multiple imported packages (" +
+								declaringPackages.stream().map(it -> it.getName()).distinct()
+									.collect(Collectors.joining(", ")) +
+								"), the one in '" + targetPackage.getName() + "' is referenced; consider using " +
+								"its qualified name: " + qualifiedName, object, reference, reference.isMany() ? i : -1);
+					}
+				}
+			}
+		}
+	}
+
 	@Check
 	public void checkRegionEntries(Region region) {
 		handleValidationResultMessage(statechartModelValidator.checkRegionEntries(region));

@@ -11,6 +11,7 @@
 package hu.bme.mit.gamma.fei.language
 
 import hu.bme.mit.gamma.fei.language.linking.FaultExtensionLanguageLinker
+import hu.bme.mit.gamma.expression.language.scoping.GammaValueConverterService
 
 class FaultExtensionLanguageRuntimeModule extends AbstractFaultExtensionLanguageRuntimeModule {
 	
@@ -19,4 +20,7 @@ class FaultExtensionLanguageRuntimeModule extends AbstractFaultExtensionLanguage
 		return FaultExtensionLanguageLinker
 	}
 	
+	override bindIValueConverterService() {
+		return GammaValueConverterService
+	}
 }
