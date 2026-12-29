@@ -105,6 +105,7 @@ import hu.bme.mit.gamma.statechart.interface_.EventDeclaration;
 import hu.bme.mit.gamma.statechart.interface_.EventDirection;
 import hu.bme.mit.gamma.statechart.interface_.EventSource;
 import hu.bme.mit.gamma.statechart.interface_.EventTrigger;
+import hu.bme.mit.gamma.statechart.interface_.ImportAlias;
 import hu.bme.mit.gamma.statechart.interface_.Interface;
 import hu.bme.mit.gamma.statechart.interface_.InterfaceParameterReferenceExpression;
 import hu.bme.mit.gamma.statechart.interface_.InterfaceRealization;
@@ -727,10 +728,36 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 		imports.add(gammaPackage);
 		imports.addAll(
 				gammaPackage.getImports());
-		
+
 		return imports;
 	}
-	
+
+	/**
+	 * Returns the alias of the given imported package in the given importer package, or null if it is not aliased.
+	 */
+	public static ImportAlias getImportAlias(Package importer, Package importedPackage) {
+		for (ImportAlias importAlias : importer.getImportAliases()) {
+			if (importAlias.getImportedPackage() == importedPackage) {
+				return importAlias;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Returns the qualifier of the members of the given package in the given importer package (~qualifier::member):
+	 * the alias of the import if it is aliased, otherwise, the name of the package.
+	 */
+	public static String getImportQualifier(Package importer, Package qualifiedPackage) {
+		if (importer != qualifiedPackage) {
+			ImportAlias importAlias = getImportAlias(importer, qualifiedPackage);
+			if (importAlias != null) {
+				return importAlias.getName();
+			}
+		}
+		return qualifiedPackage.getName();
+	}
+
 	public static Set<Package> getComponentImports(Package gammaPackage) {
 		Set<Package> imports = new LinkedHashSet<Package>();
 		

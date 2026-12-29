@@ -260,6 +260,11 @@ public class StatechartLanguageValidator extends AbstractStatechartLanguageValid
 	}
 
 	@Check
+	public void checkImportAliases(Package _package) {
+		handleValidationResultMessage(statechartModelValidator.checkImportAliases(_package));
+	}
+
+	@Check
 	public void checkAmbiguousPackageMemberReferences(Package _package) {
 		// Simple names referring to members of imported packages, whose names are declared in multiple packages
 		// (members of the own package shadow the same-named members of the imported packages)
@@ -296,12 +301,15 @@ public class StatechartLanguageValidator extends AbstractStatechartLanguageValid
 						}
 					}
 					if (declaringPackages.size() > 1) {
-						String qualifiedName = GammaQualifiedNameConverter.PREFIX + targetPackage.getName() +
+						// Qualifiers: aliases of the imports or package names
+						String qualifier = StatechartModelDerivedFeatures.getImportQualifier(_package, targetPackage);
+						String qualifiedName = GammaQualifiedNameConverter.PREFIX + qualifier +
 								GammaQualifiedNameConverter.DELIMITER + name;
 						warning("'" + name + "' is declared in multiple imported packages (" +
-								declaringPackages.stream().map(it -> it.getName()).distinct()
-									.collect(Collectors.joining(", ")) +
-								"), the one in '" + targetPackage.getName() + "' is referenced; consider using " +
+								declaringPackages.stream()
+									.map(it -> StatechartModelDerivedFeatures.getImportQualifier(_package, it))
+									.distinct().collect(Collectors.joining(", ")) +
+								"), the one in '" + qualifier + "' is referenced; consider using " +
 								"its qualified name: " + qualifiedName, object, reference, reference.isMany() ? i : -1);
 					}
 				}

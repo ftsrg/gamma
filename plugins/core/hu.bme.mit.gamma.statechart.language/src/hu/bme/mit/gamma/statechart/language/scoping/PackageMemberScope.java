@@ -26,13 +26,15 @@ import org.eclipse.xtext.scoping.IScope;
 
 import hu.bme.mit.gamma.expression.model.ExpressionModelPackage;
 import hu.bme.mit.gamma.expression.model.NamedElement;
+import hu.bme.mit.gamma.statechart.derivedfeatures.StatechartModelDerivedFeatures;
 import hu.bme.mit.gamma.statechart.interface_.InterfaceModelPackage;
 import hu.bme.mit.gamma.statechart.interface_.Package;
 
 /**
  * Extends a scope of package members (components, interfaces, type declarations, constants and functions) with
- * their qualified names, i.e., ~package::member (see GammaQualifiedNameConverter), considering the given (own and
- * imported) packages. Simple names are resolved by the extended scope.
+ * their qualified names, i.e., ~qualifier::member (see GammaQualifiedNameConverter), considering the given (own and
+ * imported) packages. The qualifier of a package is the alias of its import if it is aliased (import "lib.gcd" as
+ * lib), otherwise, the name of the package. Simple names are resolved by the extended scope.
  */
 public class PackageMemberScope implements IScope {
 
@@ -42,7 +44,7 @@ public class PackageMemberScope implements IScope {
 			ExpressionModelPackage.Literals.FUNCTION_DECLARATION);
 
 	protected final IScope delegate;
-	protected final List<? extends Package> packages; // The own package first, then the imported ones
+	protected final List<? extends Package> packages; // The own package (importer) first, then the imported ones
 	protected final EClass type;
 
 	public PackageMemberScope(IScope delegate, List<? extends Package> packages, EClass type) {
@@ -80,7 +82,7 @@ public class PackageMemberScope implements IScope {
 			return elements;
 		}
 		for (Package _package : packages) {
-			if (Objects.equals(name.getFirstSegment(), _package.getName())) {
+			if (Objects.equals(name.getFirstSegment(), getQualifier(_package))) {
 				for (NamedElement member : getMembers(_package)) {
 					if (type.isInstance(member) && Objects.equals(name.getLastSegment(), member.getName())) {
 						elements.add(EObjectDescription.create(name, member));
@@ -91,14 +93,22 @@ public class PackageMemberScope implements IScope {
 		return elements;
 	}
 
+	/**
+	 * Returns the qualifier of the members of the given package: the alias of its import in the own package if it is
+	 * aliased, otherwise, the name of the package.
+	 */
+	protected String getQualifier(Package _package) {
+		return StatechartModelDerivedFeatures.getImportQualifier(packages.get(0), _package);
+	}
+
 	protected IEObjectDescription getQualifiedElement(EObject object) {
 		if (!(object instanceof NamedElement member) || !type.isInstance(member) ||
 				!(member.eContainer() instanceof Package _package) || !packages.contains(_package)) {
 			return null;
 		}
-		QualifiedName name = QualifiedName.create(_package.getName(), member.getName());
+		QualifiedName name = QualifiedName.create(getQualifier(_package), member.getName());
 		List<IEObjectDescription> elements = getQualifiedElements(name);
-		// Ambiguous qualified names (same-named packages) are not offered
+		// Ambiguous qualified names (same-named, not aliased packages) are not offered
 		return (elements.size() == 1 && isSame(elements.get(0), object)) ? elements.get(0) : null;
 	}
 

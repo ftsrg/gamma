@@ -106,6 +106,7 @@ import hu.bme.mit.gamma.statechart.interface_.Event;
 import hu.bme.mit.gamma.statechart.interface_.EventDirection;
 import hu.bme.mit.gamma.statechart.interface_.EventParameterReferenceExpression;
 import hu.bme.mit.gamma.statechart.interface_.EventTrigger;
+import hu.bme.mit.gamma.statechart.interface_.ImportAlias;
 import hu.bme.mit.gamma.statechart.interface_.Interface;
 import hu.bme.mit.gamma.statechart.interface_.InterfaceModelPackage;
 import hu.bme.mit.gamma.statechart.interface_.InterfaceRealization;
@@ -1238,6 +1239,46 @@ public class StatechartModelValidator extends ActionModelValidator {
 				new ValidationResultMessage(ValidationResult.WARNING, 
 					"The referenced state should not be in the same region", 
 						new ReferenceInfo(StatechartModelPackage.Literals.STATE_REFERENCE_EXPRESSION__STATE)));
+		}
+		return validationResultMessages;
+	}
+
+	public Collection<ValidationResultMessage> checkImportAliases(Package _package) {
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+		List<Package> imports = _package.getImports();
+		Set<Package> aliasedPackages = new HashSet<Package>();
+		Set<String> aliasNames = new HashSet<String>();
+		for (ImportAlias importAlias : _package.getImportAliases()) {
+			String name = importAlias.getName();
+			Package importedPackage = importAlias.getImportedPackage();
+			ReferenceInfo nameInfo = new ReferenceInfo(
+					InterfaceModelPackage.Literals.IMPORT_ALIAS__NAME, importAlias);
+			if (importedPackage == null || !imports.contains(importedPackage)) {
+				validationResultMessages.add(new ValidationResultMessage(ValidationResult.ERROR,
+					"The aliased package is not imported", nameInfo));
+				continue;
+			}
+			if (!aliasedPackages.add(importedPackage)) {
+				validationResultMessages.add(new ValidationResultMessage(ValidationResult.ERROR,
+					"This package is imported with multiple aliases", nameInfo));
+			}
+			if (!aliasNames.add(name)) {
+				validationResultMessages.add(new ValidationResultMessage(ValidationResult.ERROR,
+					"The alias '" + name + "' is used for multiple imports", nameInfo));
+			}
+			// Qualifiers must be unique: an alias cannot be the name of the own package or of a non-aliased import
+			if (Objects.equals(name, _package.getName())) {
+				validationResultMessages.add(new ValidationResultMessage(ValidationResult.ERROR,
+					"The alias '" + name + "' is the name of this package", nameInfo));
+			}
+			for (Package _import : imports) {
+				if (Objects.equals(name, _import.getName()) &&
+						StatechartModelDerivedFeatures.getImportAlias(_package, _import) == null) {
+					validationResultMessages.add(new ValidationResultMessage(ValidationResult.ERROR,
+						"The alias '" + name + "' is the name of an imported package without an alias", nameInfo));
+					break;
+				}
+			}
 		}
 		return validationResultMessages;
 	}
