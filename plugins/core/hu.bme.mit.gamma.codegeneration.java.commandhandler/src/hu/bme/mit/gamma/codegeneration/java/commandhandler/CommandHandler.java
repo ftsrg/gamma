@@ -36,6 +36,7 @@ import org.eclipse.ui.handlers.HandlerUtil;
 
 import hu.bme.mit.gamma.codegeneration.java.GlueCodeGenerator;
 import hu.bme.mit.gamma.dialog.DialogUtil;
+import hu.bme.mit.gamma.statechart.derivedfeatures.StatechartModelDerivedFeatures;
 import hu.bme.mit.gamma.statechart.interface_.Package;
 import hu.bme.mit.gamma.statechart.statechart.StatechartDefinition;
 import hu.bme.mit.gamma.statechart.interface_.Component;
@@ -126,7 +127,7 @@ public class CommandHandler extends AbstractHandler {
 	 */
 	protected Collection<String> getSimpleStatechartFileNames(Package gammaPackage) {
 		Set<String> simpleStatechartNameList = new HashSet<String>();
-		for (Package importedPackage : gammaPackage.getImports()) {
+		for (Package importedPackage : StatechartModelDerivedFeatures.getImportedPackages(gammaPackage)) {
 			if (hasOnlyStatecharts(importedPackage)) {
 				// Adding the name of the file of the statechart to the list
 				String packageFileName = getPackageFileName(importedPackage);

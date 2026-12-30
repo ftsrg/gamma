@@ -103,7 +103,7 @@ class TimeoutPreprocessor {
 						val portBinding = systemPort.createPortBinding(instancePortReference)
 						component.portBindings += portBinding
 						
-						componentPackage.imports += systemPort.interface.containingPackage
+						componentPackage.addImport(systemPort.interface.containingPackage)
 					}
 				}
 			}
@@ -138,7 +138,7 @@ class TimeoutPreprocessor {
 			}
 			
 			val componentPackage = component.containingPackage
-			componentPackage.imports += _interface.containingPackage
+			componentPackage.addImport(_interface.containingPackage)
 		}
 		// References to own and inherited timeouts
 		for (timeoutEventReference : statechart.getAllContentsOfType(TimeoutEventReference)) {

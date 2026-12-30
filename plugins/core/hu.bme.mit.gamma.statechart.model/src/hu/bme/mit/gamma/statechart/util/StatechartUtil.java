@@ -79,6 +79,7 @@ import hu.bme.mit.gamma.statechart.interface_.EventDeclaration;
 import hu.bme.mit.gamma.statechart.interface_.EventDirection;
 import hu.bme.mit.gamma.statechart.interface_.EventParameterReferenceExpression;
 import hu.bme.mit.gamma.statechart.interface_.EventTrigger;
+import hu.bme.mit.gamma.statechart.interface_.Import;
 import hu.bme.mit.gamma.statechart.interface_.Interface;
 import hu.bme.mit.gamma.statechart.interface_.InterfaceModelFactory;
 import hu.bme.mit.gamma.statechart.interface_.InterfaceRealization;
@@ -615,9 +616,50 @@ public class StatechartUtil extends ActionUtil {
 	
 	public Package wrapIntoPackageAndAddImports(Component component) {
 		Package _package = wrapIntoPackage(component);
-		_package.getImports().addAll(
+		addImports(_package,
 				StatechartModelDerivedFeatures.getImportablePackages(component));
 		return _package;
+	}
+	
+	// Imports
+	
+	public Import createImport(Package importedPackage) {
+		return createImport(importedPackage, null);
+	}
+	
+	public Import createImport(Package importedPackage, String alias) {
+		Import _import = interfaceFactory.createImport();
+		_import.setImportedPackage(importedPackage);
+		_import.setAlias(alias);
+		return _import;
+	}
+	
+	/**
+	 * Imports the given package into the given importer package, unless it is already imported.
+	 */
+	public Import addImport(Package importer, Package importedPackage) {
+		Import _import = StatechartModelDerivedFeatures.getImport(importer, importedPackage);
+		if (_import == null) {
+			_import = createImport(importedPackage);
+			importer.getImports().add(_import);
+		}
+		return _import;
+	}
+	
+	/**
+	 * Imports the given packages (in order) into the given importer package, unless they are already imported.
+	 */
+	public void addImports(Package importer, Iterable<? extends Package> importedPackages) {
+		for (Package importedPackage : importedPackages) {
+			addImport(importer, importedPackage);
+		}
+	}
+	
+	/**
+	 * Removes the imports of the given packages from the given importer package.
+	 */
+	public void removeImports(Package importer, Collection<? extends Package> importedPackages) {
+		importer.getImports().removeIf(it -> importedPackages.contains(it.getImportedPackage()));
 	}
 	
 	public Package createPackage(String name) {

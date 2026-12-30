@@ -88,7 +88,7 @@ class PhaseStatechartTransformer {
 				val _package = statechart.containingPackage
 				val inlineablePackage = originalType.containingPackage
 				
-				_package.imports += inlineablePackage.imports
+				_package.addImports(inlineablePackage.importedPackages)
 				//
 				
 				val inlineableStatechart = originalType.clone as StatechartDefinition
@@ -181,9 +181,9 @@ class PhaseStatechartTransformer {
 		// The declarations referenced by the arguments (e.g., constants) must be imported
 		val _package = statechart.containingPackage
 		val importablePackages = arguments.map[it.importableDeclarationPackages].flatten.filter(Package)
-		for (importablePackage : importablePackages.reject[it === _package || _package.imports.contains(it)]
+		for (importablePackage : importablePackages.reject[it === _package || _package.isImported(it)]
 				.toSet) {
-			_package.imports += importablePackage
+			_package.addImport(importablePackage)
 		}
 		parameters -= boundParameters
 	}

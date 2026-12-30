@@ -105,7 +105,7 @@ import hu.bme.mit.gamma.statechart.interface_.EventDeclaration;
 import hu.bme.mit.gamma.statechart.interface_.EventDirection;
 import hu.bme.mit.gamma.statechart.interface_.EventSource;
 import hu.bme.mit.gamma.statechart.interface_.EventTrigger;
-import hu.bme.mit.gamma.statechart.interface_.ImportAlias;
+import hu.bme.mit.gamma.statechart.interface_.Import;
 import hu.bme.mit.gamma.statechart.interface_.Interface;
 import hu.bme.mit.gamma.statechart.interface_.InterfaceParameterReferenceExpression;
 import hu.bme.mit.gamma.statechart.interface_.InterfaceRealization;
@@ -711,7 +711,7 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 		
 		importablePackages.add(_package);
 		importablePackages.addAll(
-				_package.getImports());
+				getImportedPackages(_package));
 		for (Package importablePackage : importablePackages) {
 			List<TypeDeclaration> typeDeclarations = importablePackage.getTypeDeclarations();
 			if (!typeDeclarations.isEmpty()) {
@@ -727,41 +727,63 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 		
 		imports.add(gammaPackage);
 		imports.addAll(
-				gammaPackage.getImports());
+				getImportedPackages(gammaPackage));
 
 		return imports;
 	}
 
 	/**
-	 * Returns the alias of the given imported package in the given importer package, or null if it is not aliased.
+	 * Returns the imported packages of the given package in the order of their imports (without duplicates).
 	 */
-	public static ImportAlias getImportAlias(Package importer, Package importedPackage) {
-		for (ImportAlias importAlias : importer.getImportAliases()) {
-			if (importAlias.getImportedPackage() == importedPackage) {
-				return importAlias;
+	public static List<Package> getImportedPackages(Package _package) {
+		Set<Package> importedPackages = new LinkedHashSet<Package>();
+		for (Import _import : _package.getImports()) {
+			Package importedPackage = _import.getImportedPackage();
+			if (importedPackage != null) {
+				importedPackages.add(importedPackage);
+			}
+		}
+		return new ArrayList<Package>(importedPackages);
+	}
+	
+	/**
+	 * Returns the (first) import of the given package in the given importer package, or null if it is not imported.
+	 */
+	public static Import getImport(Package importer, Package importedPackage) {
+		for (Import _import : importer.getImports()) {
+			if (_import.getImportedPackage() == importedPackage) {
+				return _import;
 			}
 		}
 		return null;
 	}
-
+	
+	public static boolean isImported(Package importer, Package importedPackage) {
+		return getImport(importer, importedPackage) != null;
+	}
+	
+	public static boolean hasAlias(Import _import) {
+		return _import.getAlias() != null;
+	}
+	
 	/**
 	 * Returns the qualifier of the members of the given package in the given importer package (~qualifier::member):
 	 * the alias of the import if it is aliased, otherwise, the name of the package.
 	 */
 	public static String getImportQualifier(Package importer, Package qualifiedPackage) {
 		if (importer != qualifiedPackage) {
-			ImportAlias importAlias = getImportAlias(importer, qualifiedPackage);
-			if (importAlias != null) {
-				return importAlias.getName();
+			Import _import = getImport(importer, qualifiedPackage);
+			if (_import != null && hasAlias(_import)) {
+				return _import.getAlias();
 			}
 		}
 		return qualifiedPackage.getName();
 	}
-
+	
 	public static Set<Package> getComponentImports(Package gammaPackage) {
 		Set<Package> imports = new LinkedHashSet<Package>();
 		
-		imports.addAll(gammaPackage.getImports());
+		imports.addAll(getImportedPackages(gammaPackage));
 		for (Component component : gammaPackage.getComponents()) {
 			for (ComponentInstance componentInstance : getAllInstances(component)) {
 				Component type = getDerivedType(componentInstance);
@@ -792,7 +814,7 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 		// Queue-based recursive approach instead of a recursive function
 		while (!packages.isEmpty()) {
 			Package _package = packages.poll();
-			List<Package> insideImports = _package.getImports();
+			List<Package> insideImports = getImportedPackages(_package);
 			
 			for (Package insideImport : insideImports) {
 				// To counter possible inconsistent import hierarchies
@@ -810,7 +832,7 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 	public static Set<Package> getImportsWithComponentsOrInterfacesOrTypes(Package gammaPackage) {
 		Set<Package> imports = new LinkedHashSet<Package>();
 		
-		for (Package importedPackage : gammaPackage.getImports()) {
+		for (Package importedPackage : getImportedPackages(gammaPackage)) {
 			if (containsComponentsOrInterfacesOrTypes(importedPackage)) {
 				imports.add(importedPackage);
 			}
@@ -831,7 +853,7 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 	
 	public static Set<Component> getAllComponents(Package parentPackage) {
 		Set<Component> types = new LinkedHashSet<Component>();
-		for (Package importedPackage : parentPackage.getImports()) {
+		for (Package importedPackage : getImportedPackages(parentPackage)) {
 			for (Component importedComponent : importedPackage.getComponents()) {
 				types.add(importedComponent);
 			}

@@ -158,11 +158,11 @@ class TraceReplayModelGenerator {
 		val systemPackage = systemModel.wrapIntoPackage
 		systemPackage.name = testModelPackage.name // So test generation remains simple
 		
-		environmentPackage.imports += testModelPackage.componentImports // E.g., interfaces and types
-		environmentPackage.imports += environmentModel.importableInterfacePackages
-		systemPackage.imports += environmentPackage
-		systemPackage.imports += testModelPackage
-		systemPackage.imports += systemModel.importableInterfacePackages // If ports were not cleared
+		environmentPackage.addImports(testModelPackage.componentImports) // E.g., interfaces and types
+		environmentPackage.addImports(environmentModel.importableInterfacePackages)
+		systemPackage.addImport(environmentPackage)
+		systemPackage.addImport(testModelPackage)
+		systemPackage.addImports(systemModel.importableInterfacePackages) // If ports were not cleared
 				
 		return new Result(environmentInstance, systemModel, lastState)
 	}

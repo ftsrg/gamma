@@ -12,11 +12,9 @@ package hu.bme.mit.gamma.statechart.language;
 
 import org.eclipse.xtext.conversion.IValueConverterService;
 import org.eclipse.xtext.formatting.IFormatter;
-import org.eclipse.xtext.linking.ILinker;
 import org.eclipse.xtext.linking.ILinkingService;
 import org.eclipse.xtext.naming.IQualifiedNameConverter;
 import org.eclipse.xtext.scoping.IScopeProvider;
-import org.eclipse.xtext.serializer.sequencer.ITransientValueService;
 import org.eclipse.xtext.serializer.tokens.ICrossReferenceSerializer;
 
 import com.google.inject.Binder;
@@ -24,11 +22,9 @@ import com.google.inject.Binder;
 import hu.bme.mit.gamma.expression.language.scoping.GammaQualifiedNameConverter;
 import hu.bme.mit.gamma.expression.language.scoping.GammaValueConverterService;
 import hu.bme.mit.gamma.statechart.language.formatting.StatechartLanguageFormatter;
-import hu.bme.mit.gamma.statechart.language.linking.StatechartLanguageLazyLinker;
 import hu.bme.mit.gamma.statechart.language.linking.StatechartLanguageLinker;
 import hu.bme.mit.gamma.statechart.language.scoping.StatechartLanguageScopeProvider;
 import hu.bme.mit.gamma.statechart.language.serializing.StatechartLanguageCrossReferenceSerializer;
-import hu.bme.mit.gamma.statechart.language.serializing.StatechartLanguageTransientValueService;
 
 /**
  * Use this class to register components to be used at runtime / without the Equinox extension registry.
@@ -59,18 +55,8 @@ public class StatechartLanguageRuntimeModule extends AbstractStatechartLanguageR
 	// Needed for correct serialization of imports
 	public Class<? extends ICrossReferenceSerializer> bindICrossReferenceSerializer() {
 		return StatechartLanguageCrossReferenceSerializer.class;
-	}
+	}	
 	//
-
-	// Import aliases: linked to the preceding imports, and serialized together with the imports
-	@Override
-	public Class<? extends ILinker> bindILinker() {
-		return StatechartLanguageLazyLinker.class;
-	}
-
-	public Class<? extends ITransientValueService> bindSerializerITransientValueService() {
-		return StatechartLanguageTransientValueService.class;
-	}
 	
 	// Qualified names of package members, e.g., ~package::member
 	public Class<? extends IQualifiedNameConverter> bindIQualifiedNameConverter() {

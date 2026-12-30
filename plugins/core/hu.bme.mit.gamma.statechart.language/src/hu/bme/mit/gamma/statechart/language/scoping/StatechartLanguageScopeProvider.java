@@ -569,7 +569,7 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 				Package containingPackage = StatechartModelDerivedFeatures.getContainingPackage(context);
 				// Earlier imports are stronger (see getPackagesInResolutionOrder): in each iteration, the scope built
 				// so far becomes the inner scope and the next import becomes its parent
-				List<Package> imports = containingPackage.getImports();
+				List<Package> imports = StatechartModelDerivedFeatures.getImportedPackages(containingPackage);
 				for (Package _import : imports) {
 					IScope parent = super.getScope(_import, reference);
 					scope = new SimpleScope(parent, scope.getAllElements());

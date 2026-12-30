@@ -35,7 +35,7 @@ class TypeDeclarationGenerator {
 	def String generateTypeDeclarationCode(TypeDeclaration type) '''
 		package «type.getPackageString(BASE_PACKAGE_NAME)»;
 		
-		«FOR _package : type.containingPackage.imports.toOrderedSet»
+		«FOR _package : type.containingPackage.importedPackages»
 			import «_package.getPackageString(BASE_PACKAGE_NAME)».*;
 		«ENDFOR»
 		«IF type.getAllContentsOfType(Type).exists[!it.primitive]»

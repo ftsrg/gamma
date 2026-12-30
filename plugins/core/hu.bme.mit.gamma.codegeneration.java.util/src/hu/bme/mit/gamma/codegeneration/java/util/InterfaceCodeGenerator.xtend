@@ -38,7 +38,7 @@ class InterfaceCodeGenerator {
 		
 		import java.util.List;
 		import «BASE_PACKAGE_NAME».*;
-		«FOR importedPackage : _interface.containingPackage.imports»
+		«FOR importedPackage : _interface.containingPackage.importedPackages»
 			import «importedPackage.getPackageString(BASE_PACKAGE_NAME)».*;
 		«ENDFOR»
 		

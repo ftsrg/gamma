@@ -106,7 +106,7 @@ import hu.bme.mit.gamma.statechart.interface_.Event;
 import hu.bme.mit.gamma.statechart.interface_.EventDirection;
 import hu.bme.mit.gamma.statechart.interface_.EventParameterReferenceExpression;
 import hu.bme.mit.gamma.statechart.interface_.EventTrigger;
-import hu.bme.mit.gamma.statechart.interface_.ImportAlias;
+import hu.bme.mit.gamma.statechart.interface_.Import;
 import hu.bme.mit.gamma.statechart.interface_.Interface;
 import hu.bme.mit.gamma.statechart.interface_.InterfaceModelPackage;
 import hu.bme.mit.gamma.statechart.interface_.InterfaceRealization;
@@ -1245,44 +1245,37 @@ public class StatechartModelValidator extends ActionModelValidator {
 
 	public Collection<ValidationResultMessage> checkImportAliases(Package _package) {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
-		List<Package> imports = _package.getImports();
-		Set<Package> aliasedPackages = new HashSet<Package>();
-		Set<String> aliasNames = new HashSet<String>();
-		for (ImportAlias importAlias : _package.getImportAliases()) {
-			String name = importAlias.getName();
-			Package importedPackage = importAlias.getImportedPackage();
-			ReferenceInfo nameInfo = new ReferenceInfo(
-					InterfaceModelPackage.Literals.IMPORT_ALIAS__NAME, importAlias);
-			if (importedPackage == null || !imports.contains(importedPackage)) {
-				validationResultMessages.add(new ValidationResultMessage(ValidationResult.ERROR,
-					"The aliased package is not imported", nameInfo));
+		Set<String> notAliasedPackageNames = new HashSet<String>();
+		for (Import _import : _package.getImports()) {
+			Package importedPackage = _import.getImportedPackage();
+			if (!StatechartModelDerivedFeatures.hasAlias(_import) && importedPackage != null) {
+				notAliasedPackageNames.add(importedPackage.getName());
+			}
+		}
+		// Qualifiers must be unique: an alias cannot be the name of the own package or of a non-aliased import
+		Set<String> aliases = new HashSet<String>();
+		for (Import _import : _package.getImports()) {
+			if (!StatechartModelDerivedFeatures.hasAlias(_import)) {
 				continue;
 			}
-			if (!aliasedPackages.add(importedPackage)) {
+			String alias = _import.getAlias();
+			ReferenceInfo aliasInfo = new ReferenceInfo(InterfaceModelPackage.Literals.IMPORT__ALIAS, _import);
+			if (!aliases.add(alias)) {
 				validationResultMessages.add(new ValidationResultMessage(ValidationResult.ERROR,
-					"This package is imported with multiple aliases", nameInfo));
+					"The alias '" + alias + "' is used for multiple imports", aliasInfo));
 			}
-			if (!aliasNames.add(name)) {
+			if (Objects.equals(alias, _package.getName())) {
 				validationResultMessages.add(new ValidationResultMessage(ValidationResult.ERROR,
-					"The alias '" + name + "' is used for multiple imports", nameInfo));
+					"The alias '" + alias + "' is the name of this package", aliasInfo));
 			}
-			// Qualifiers must be unique: an alias cannot be the name of the own package or of a non-aliased import
-			if (Objects.equals(name, _package.getName())) {
+			if (notAliasedPackageNames.contains(alias)) {
 				validationResultMessages.add(new ValidationResultMessage(ValidationResult.ERROR,
-					"The alias '" + name + "' is the name of this package", nameInfo));
-			}
-			for (Package _import : imports) {
-				if (Objects.equals(name, _import.getName()) &&
-						StatechartModelDerivedFeatures.getImportAlias(_package, _import) == null) {
-					validationResultMessages.add(new ValidationResultMessage(ValidationResult.ERROR,
-						"The alias '" + name + "' is the name of an imported package without an alias", nameInfo));
-					break;
-				}
+					"The alias '" + alias + "' is the name of an imported package without an alias", aliasInfo));
 			}
 		}
 		return validationResultMessages;
 	}
-
+	
 	public Collection<ValidationResultMessage> checkImports(Package _package) {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
 		EObject rootContainer = EcoreUtil.getRootContainer(_package);
@@ -1338,7 +1331,11 @@ public class StatechartModelValidator extends ActionModelValidator {
 					StatechartModelDerivedFeatures.getDerivedType(component));
 		}
 		// Checking the imports
-		for (Package importedPackage : _package.getImports()) {
+		for (Import _import : _package.getImports()) {
+			Package importedPackage = _import.getImportedPackage();
+			if (importedPackage == null) {
+				continue;
+			}
 			Collection<Interface> interfaces = new HashSet<Interface>(importedPackage.getInterfaces());
 			interfaces.retainAll(usedInterfaces);
 			
@@ -1360,11 +1357,10 @@ public class StatechartModelValidator extends ActionModelValidator {
 			
 			if (interfaces.isEmpty() && components.isEmpty() && declarations.isEmpty() &&
 					typeDeclarations.isEmpty() && enumDefinitions.isEmpty()) {
-				int index = _package.getImports().indexOf(importedPackage);
 				validationResultMessages.add(
 					new ValidationResultMessage(ValidationResult.WARNING, 
 						"No component or interface or type declaration from this imported package is used", 
-							new ReferenceInfo(InterfaceModelPackage.Literals.PACKAGE__IMPORTS, index)));
+							new ReferenceInfo(InterfaceModelPackage.Literals.IMPORT__IMPORTED_PACKAGE, _import)));
 			}
 		}
 		return validationResultMessages;
@@ -2499,14 +2495,16 @@ public class StatechartModelValidator extends ActionModelValidator {
 		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
 		Set<Package> importedPackages = new HashSet<Package>();
 		importedPackages.add(gammaPackage);
-		List<Package> imports = gammaPackage.getImports();
-		for (Package importedPackage : imports) {
+		for (Import _import : gammaPackage.getImports()) {
+			Package importedPackage = _import.getImportedPackage();
+			if (importedPackage == null) {
+				continue;
+			}
 			if (importedPackages.contains(importedPackage)) {
-				int index = imports.indexOf(importedPackage);
 				validationResultMessages.add(
 					new ValidationResultMessage(ValidationResult.WARNING, 
 						"Package " + importedPackage.getName() + " is already imported",
-							new ReferenceInfo(InterfaceModelPackage.Literals.PACKAGE__IMPORTS, index)));
+							new ReferenceInfo(InterfaceModelPackage.Literals.IMPORT__IMPORTED_PACKAGE, _import)));
 			}
 			importedPackages.add(importedPackage);
 		}

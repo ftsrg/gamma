@@ -60,19 +60,17 @@
   </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="Package" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//ExpressionPackage">
     <eStructuralFeatures xsi:type="ecore:EReference" name="imports" upperBound="-1"
-        eType="#//Package"/>
+        eType="#//Import" containment="true">
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="The imports of other packages (in order), whose members can be referenced in this package."/>
+      </eAnnotations>
+    </eStructuralFeatures>
     <eStructuralFeatures xsi:type="ecore:EReference" name="components" upperBound="-1"
         eType="#//Component" containment="true"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="interfaces" upperBound="-1"
         eType="#//Interface" containment="true"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="annotations" upperBound="-1"
         eType="#//PackageAnnotation" containment="true"/>
-    <eStructuralFeatures xsi:type="ecore:EReference" name="importAliases" upperBound="-1"
-        eType="#//ImportAlias" containment="true">
-      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
-        <details key="documentation" value="The aliases of the imported packages (optional), which qualify the names of their members instead of the package names."/>
-      </eAnnotations>
-    </eStructuralFeatures>
   </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="Component" abstract="true" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//NamedElement ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//ParametricElement">
     <eStructuralFeatures xsi:type="ecore:EReference" name="ports" upperBound="-1"
@@ -142,12 +140,12 @@
   </eClassifiers>
   <eClassifiers xsi:type="ecore:EClass" name="InterfaceParameterReferenceExpression"
       eSuperTypes="#//EventReferenceExpression ../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//ParameterReferenceExpression"/>
-  <eClassifiers xsi:type="ecore:EClass" name="ImportAlias" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
+  <eClassifiers xsi:type="ecore:EClass" name="Import" eSuperTypes="../../hu.bme.mit.gamma.expression.model/model/expression.ecore#//Element">
     <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
-      <details key="documentation" value="Alias of an imported package (import &quot;lib.gcd&quot; as lib), qualifying the names of its members (~lib::member) instead of the name of the package."/>
+      <details key="documentation" value="Import of a package (import &quot;lib.gcd&quot;), optionally with an alias (import &quot;lib.gcd&quot; as lib), which qualifies the names of the members of the package (~lib::member) instead of the name of the package."/>
     </eAnnotations>
-    <eStructuralFeatures xsi:type="ecore:EAttribute" name="name" lowerBound="1" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
     <eStructuralFeatures xsi:type="ecore:EReference" name="importedPackage" lowerBound="1"
         eType="#//Package"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="alias" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
   </eClassifiers>
 </ecore:EPackage>

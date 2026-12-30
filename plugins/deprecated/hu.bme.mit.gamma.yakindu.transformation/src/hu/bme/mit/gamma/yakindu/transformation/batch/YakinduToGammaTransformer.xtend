@@ -53,6 +53,7 @@ import hu.bme.mit.gamma.statechart.statechart.TimeoutDeclaration
 import hu.bme.mit.gamma.statechart.statechart.TimeoutEventReference
 import hu.bme.mit.gamma.statechart.statechart.Transition
 import hu.bme.mit.gamma.statechart.statechart.TransitionPriority
+import hu.bme.mit.gamma.statechart.util.StatechartUtil
 import hu.bme.mit.gamma.yakindu.transformation.queries.ActionsOfRegularLocalReactions
 import hu.bme.mit.gamma.yakindu.transformation.queries.Choices
 import hu.bme.mit.gamma.yakindu.transformation.queries.CompositeStateRegions
@@ -173,7 +174,7 @@ class YakinduToGammaTransformer {
 		this.gammaPackage = InterfaceModelFactory.eINSTANCE.createPackage => [
 			it.name = packageName
 			it.components += gammaStatechart
-			it.imports += genmodel.packageImports.filter[it.components.empty]
+			StatechartUtil.INSTANCE.addImports(it, genmodel.packageImports.filter[it.components.empty])
 		]
 		this.traceRoot = TraceabilityFactory.eINSTANCE.createY2GTrace => [
 			it.yakinduStatechart = yakinduStatechart

@@ -270,7 +270,7 @@ public class StatechartLanguageValidator extends AbstractStatechartLanguageValid
 		// (members of the own package shadow the same-named members of the imported packages)
 		List<Package> packages = new ArrayList<Package>();
 		packages.add(_package);
-		packages.addAll(_package.getImports());
+		packages.addAll(StatechartModelDerivedFeatures.getImportedPackages(_package));
 		for (TreeIterator<EObject> iterator = _package.eAllContents(); iterator.hasNext(); ) {
 			EObject object = iterator.next();
 			for (EReference reference : object.eClass().getEAllReferences()) {

@@ -470,7 +470,7 @@ public class AdaptiveBehaviorConformanceCheckingHandler extends TaskHandler {
 				ecoreUtil.remove(stateContractAnnotation);
 				//
 				Package extendedContractPackage = statechartUtil.wrapIntoPackage(extendedContract);
-				extendedContractPackage.getImports().addAll(
+				statechartUtil.addImports(extendedContractPackage,
 						StatechartModelDerivedFeatures.getImportablePackages(extendedContractPackage));
 				String extendedContractPackageFileName = fileUtil.toHiddenFileName(
 						fileNamer.getPackageFileName(getExtendedContractName(stateContractAnnotation)));
@@ -484,7 +484,7 @@ public class AdaptiveBehaviorConformanceCheckingHandler extends TaskHandler {
 					new PhaseStatechartTransformer(adaptiveStatechart);
 			phaseStatechartTransformer.execute();
 			Package missionPhasePackage = statechartUtil.wrapIntoPackage(adaptiveStatechart);
-			missionPhasePackage.getImports().addAll(
+			statechartUtil.addImports(missionPhasePackage,
 					StatechartModelDerivedFeatures.getImportablePackages(adaptiveStatechart));
 			
 			String componentFileName = getPhaseComponentName(adaptiveComponent);
@@ -609,7 +609,7 @@ public class AdaptiveBehaviorConformanceCheckingHandler extends TaskHandler {
 		}
 		// Setting imports
 		Package compositePackage = StatechartModelDerivedFeatures.getContainingPackage(composite);
-		compositePackage.getImports().add(
+		statechartUtil.addImport(compositePackage,
 				StatechartModelDerivedFeatures.getContainingPackage(environmentModel));
 		
 		// Instantiation
@@ -705,7 +705,7 @@ public class AdaptiveBehaviorConformanceCheckingHandler extends TaskHandler {
 		
 		// Setting imports
 		Package compositePackage = StatechartModelDerivedFeatures.getContainingPackage(composite);
-		compositePackage.getImports().addAll(
+		statechartUtil.addImports(compositePackage,
 				StatechartModelDerivedFeatures.getImportablePackages(compositePackage));
 		
 		// Serialization

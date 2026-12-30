@@ -33,7 +33,7 @@ public class StatechartLanguageFormatter extends AbstractDeclarativeFormatter {
         c.setAutoLinewrap(100);
         // Line break between import keywords
         c.setLinewrap(1, 1, 2).after(f.getPackageAccess().getNameAssignment_1());
-		c.setLinewrap(1, 1, 2).after(f.getPackageAccess().getImportsAssignment_2_1());
+		c.setLinewrap(1, 1, 2).after(f.getPackageAccess().getImportsAssignment_2());
         // Line break after declarations
         c.setLinewrap(1).after(f.getConstantDeclarationRule());
         c.setLinewrap(1).after(f.getFunctionDeclarationRule());

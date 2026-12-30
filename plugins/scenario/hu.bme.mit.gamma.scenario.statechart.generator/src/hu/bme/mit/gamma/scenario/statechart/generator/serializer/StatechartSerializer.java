@@ -27,6 +27,7 @@ import hu.bme.mit.gamma.statechart.interface_.Package;
 import hu.bme.mit.gamma.statechart.language.ui.serializer.StatechartLanguageSerializer;
 import hu.bme.mit.gamma.statechart.statechart.StatechartDefinition;
 import hu.bme.mit.gamma.statechart.statechart.StatechartModelFactory;
+import hu.bme.mit.gamma.statechart.util.StatechartUtil;
 
 public class StatechartSerializer {
 
@@ -45,7 +46,7 @@ public class StatechartSerializer {
 		Package _package = interfacefactory.createPackage();
 		_package.getComponents().add(statechart);
 		_package.setName(statechart.getName().toLowerCase());
-		_package.getImports().addAll(interfaces);
+		StatechartUtil.INSTANCE.addImports(_package, interfaces);
 
 		List<ComponentAnnotation> annotations = statechart.getAnnotations();
 		for (ComponentAnnotation annotation : annotations) {
@@ -53,7 +54,7 @@ public class StatechartSerializer {
 				ScenarioContractAnnotation scenarioContractAnnotation = (ScenarioContractAnnotation) annotation;
 				Component monitoredComponent = scenarioContractAnnotation.getMonitoredComponent();
 				Package containingPackage = StatechartModelDerivedFeatures.getContainingPackage(monitoredComponent);
-				_package.getImports().add(containingPackage);
+				StatechartUtil.INSTANCE.addImport(_package, containingPackage);
 			}
 		}
 		try {

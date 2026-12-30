@@ -58,6 +58,7 @@ import hu.bme.mit.gamma.statechart.composite.SchedulableCompositeComponent;
 import hu.bme.mit.gamma.statechart.derivedfeatures.StatechartModelDerivedFeatures;
 import hu.bme.mit.gamma.statechart.interface_.Component;
 import hu.bme.mit.gamma.statechart.interface_.Event;
+import hu.bme.mit.gamma.statechart.interface_.Import;
 import hu.bme.mit.gamma.statechart.interface_.Interface;
 import hu.bme.mit.gamma.statechart.interface_.InterfaceRealization;
 import hu.bme.mit.gamma.statechart.interface_.Package;
@@ -389,7 +390,7 @@ public class MutationBasedTestGenerationHandler extends TaskHandler {
 			codeGeneration.getProgrammingLanguages().add(ProgrammingLanguage.JAVA);
 			for (Package mutatedModel : mutatedModels) {
 				String mutatedPackageName = mutatedModel.getName();
-				List<Package> mutantImports = new ArrayList<Package>(mutatedModel.getImports());
+				List<Import> mutantImports = new ArrayList<Import>(mutatedModel.getImports());
 				
 				List<Component> components = mutatedModel.getComponents();
 				Component mutatedComponent = components.stream().filter(it ->
@@ -415,7 +416,7 @@ public class MutationBasedTestGenerationHandler extends TaskHandler {
 				//
 				Package originalComponentPackage = StatechartModelDerivedFeatures.getContainingPackage(originalComponent);
 				String originalComponentPackageName = originalComponentPackage.getName();
-				List<Package> originalImports = new ArrayList<Package>(originalComponentPackage.getImports());
+				List<Import> originalImports = ecoreUtil.clone(originalComponentPackage.getImports()); // Keeping the aliases
 				
 				// Saving mutant component instances
 				List<? extends ComponentInstance> mutatedInstances = StatechartModelDerivedFeatures.getContainedComponents(mutatedComponent);

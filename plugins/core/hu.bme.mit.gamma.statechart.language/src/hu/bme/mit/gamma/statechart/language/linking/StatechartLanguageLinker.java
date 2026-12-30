@@ -18,15 +18,15 @@ import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EReference;
 
 import hu.bme.mit.gamma.language.util.linking.GammaLanguageLinker;
-import hu.bme.mit.gamma.statechart.interface_.Package;
+import hu.bme.mit.gamma.statechart.interface_.Import;
 import hu.bme.mit.gamma.statechart.interface_.InterfaceModelPackage;
 
 public class StatechartLanguageLinker extends GammaLanguageLinker {
 
 	@Override
 	public Map<Class<? extends EObject>, Collection<EReference>> getContext() {
-		return Collections.singletonMap(Package.class,
-				Collections.singletonList(InterfaceModelPackage.eINSTANCE.getPackage_Imports()));
+		return Collections.singletonMap(Import.class,
+				Collections.singletonList(InterfaceModelPackage.Literals.IMPORT__IMPORTED_PACKAGE));
 	}
 	
 }

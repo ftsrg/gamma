@@ -22,8 +22,7 @@ import "http://www.mit.bme.hu/gamma/statechart/Model/Phase" as PhaseModel
 
 Package returns InterfaceModel::Package:
 	'package' name=ID
-	// Optional aliases qualify the names of the members of the imported packages instead of the package names
-	('import' imports+=[InterfaceModel::Package | STRING] ('as' importAliases+=ImportAlias)?)*
+	(imports+=Import)*
 	(
 		constantDeclarations+=ConstantDeclaration |
 		functionDeclarations+=FunctionDeclaration |
@@ -33,9 +32,9 @@ Package returns InterfaceModel::Package:
 	)*
 ;
 
-// The aliased package (the preceding import) is set by the linker
-ImportAlias returns InterfaceModel::ImportAlias:
-	name=ID
+// Optional aliases qualify the names of the members of the imported packages instead of the package names
+Import returns InterfaceModel::Import:
+	'import' importedPackage=[InterfaceModel::Package | STRING] ('as' alias=ID)?
 ;
 
 TimeoutDeclaration returns TimeoutDeclaration:
