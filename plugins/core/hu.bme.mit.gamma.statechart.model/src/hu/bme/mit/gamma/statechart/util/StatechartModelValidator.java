@@ -167,9 +167,20 @@ public class StatechartModelValidator extends ActionModelValidator {
 	
 	// Some elements must have globally unique names
 
-	public Collection<ValidationResultMessage> checkStateNameUniqueness(StatechartDefinition statechart) {
-		List<State> states = ecoreUtil.getAllContentsOfType(statechart, State.class);
-		return checkNameUniqueness(states);
+	public Collection<ValidationResultMessage> checkRegionNameUniqueness(StatechartDefinition statechart) {
+		// Regions are identified by their names (e.g., in-state(region.state), and in the derived models and code), so
+		// states are identified by their region and state names: states with the same name are allowed in different
+		// regions (inherited regions are checked by checkInheritedNameClashes)
+		Collection<ValidationResultMessage> validationResultMessages = new ArrayList<ValidationResultMessage>();
+		Set<String> regionNames = new HashSet<String>();
+		for (Region region : ecoreUtil.getAllContentsOfType(statechart, Region.class)) {
+			if (!regionNames.add(region.getName())) {
+				validationResultMessages.add(new ValidationResultMessage(ValidationResult.ERROR,
+					"Region names must be unique in a statechart",
+						new ReferenceInfo(ExpressionModelPackage.Literals.NAMED_ELEMENT__NAME, region)));
+			}
+		}
+		return validationResultMessages;
 	}
 	
 	public Collection<ValidationResultMessage> checkTransitionNameUniqueness(StatechartDefinition statechart) {
@@ -348,9 +359,10 @@ public class StatechartModelValidator extends ActionModelValidator {
 			validationResultMessages.addAll(
 				checkInheritedNameClashes(component, supertypes, "region",
 					it -> ecoreUtil.getAllContentsOfType(it, Region.class)));
+			// States are identified by their region and state names (see checkRegionNameUniqueness)
 			validationResultMessages.addAll(
-				checkInheritedNameClashes(component, supertypes, "state node", // Including pseudo states
-					it -> ecoreUtil.getAllContentsOfType(it, StateNode.class)));
+				checkInheritedNameClashes(component, supertypes, "pseudo state",
+					it -> ecoreUtil.getAllContentsOfType(it, PseudoState.class)));
 			validationResultMessages.addAll(
 				checkInheritedNameClashes(component, supertypes, "transition",
 					it -> ecoreUtil.getAllContentsOfType(it, TransitionIdAnnotation.class)));

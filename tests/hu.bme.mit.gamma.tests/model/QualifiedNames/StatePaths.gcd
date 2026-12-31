@@ -1,0 +1,64 @@
+package statepaths
+
+import "Lib1/Interfaces.gcd"
+
+// Region names are unique in a statechart, so states are identified by the names of their regions and their own
+// names: states with the same name are allowed in different regions, and state nodes can be referred to by their
+// qualified names like package members: ~region::node or global::region::node (the two forms have the same
+// meaning), which can contain the names of the containing regions and states, too (e.g., ~left::Busy::inner::Idle)
+
+statechart StatePaths [
+	port Ping : provides ~lib1::Ping
+] {
+	region left {
+		initial Initial
+		state Idle
+		state Busy {
+			region inner {
+				initial Initial
+				state Idle
+				state Working
+			}
+		}
+	}
+	region right {
+		initial Initial
+		state Idle
+		state Busy
+	}
+	transition from ~left::Initial to ~left::Idle
+	transition from ~left::Idle to ~left::Busy when Ping.start
+	transition from ~inner::Initial to ~inner::Idle
+	transition from ~inner::Idle to Working when Ping.start / raise Ping.ping(1);
+	transition from ~left::Busy::inner::Working to ~left::Idle when Ping.start
+	transition from ~right::Initial to ~right::Idle
+	transition from ~right::Idle to ~right::Busy when Ping.start
+	transition from global::right::Busy to ~right::Idle when Ping.start / raise Ping.ping(2);
+}
+
+// One example for each way of referring to state nodes in transitions
+statechart ReferenceModes [
+	port Ping : provides ~lib1::Ping
+] {
+	region main {
+		initial Initial
+		state A {
+			region sub {
+				initial Initial
+				state B
+				state C
+				state D
+			}
+		}
+	}
+	// ~region::node (top region) and simple name
+	transition from ~main::Initial to A
+	// ~region::node (nested region) and global::region::node
+	transition from ~sub::Initial to global::sub::B
+	// global:: full path and ~ full path (from the top region)
+	transition from global::main::A::sub::B to ~main::A::sub::C when Ping.start
+	// ~ relative path and global:: relative path (omitting the outermost regions and states)
+	transition from ~A::sub::C to global::A::sub::D when Ping.start
+	// Simple name and ~region::node
+	transition from D to ~sub::B when Ping.start / raise Ping.ping(3);
+}

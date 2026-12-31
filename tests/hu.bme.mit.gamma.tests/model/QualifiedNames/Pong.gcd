@@ -1,0 +1,11 @@
+package qualifiednames
+
+import "Lib1/Interfaces.gcd"
+import "Lib2/Interfaces.gcd"
+
+// Same-named members of imported packages are referenced by qualified names: ~package::member or
+// global::package::member (the two forms have the same meaning)
+
+interface Pong extends ~lib1::Base, global::lib2::Base {
+	in event pong
+}

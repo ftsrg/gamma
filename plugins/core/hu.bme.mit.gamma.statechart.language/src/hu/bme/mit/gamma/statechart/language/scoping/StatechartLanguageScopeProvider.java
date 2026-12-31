@@ -99,11 +99,20 @@ public class StatechartLanguageScopeProvider extends AbstractStatechartLanguageS
 	
 	/**
 	 * Returns the scope of the given reference, in which the members of the own and imported packages can be referred
-	 * to by their qualified names, too (e.g., ~package::member), see {@link PackageMemberScope}.
+	 * to by their qualified names, too (e.g., ~package::member), see {@link PackageMemberScope}, and the state nodes
+	 * of transitions by their paths (e.g., main.A.inner.B), see {@link StateNodeScope}.
 	 */
 	@Override
 	public IScope getScope(final EObject context, final EReference reference) {
 		IScope scope = getUnqualifiedScope(context, reference);
+		if (StateNodeScope.isStateNodeReference(reference) && context instanceof Transition) {
+			// Only for the transition itself, not for the recursive calls building the scope
+			StatechartDefinition statechart = StatechartModelDerivedFeatures.getContainingStatechart(context);
+			if (statechart != null) {
+				return new StateNodeScope(scope,
+						StatechartModelDerivedFeatures.getAllStateNodesWithInherited(statechart));
+			}
+		}
 		if (PackageMemberScope.isPackageMemberReference(reference)) {
 			Package containingPackage = ecoreUtil.getSelfOrContainerOfType(context, Package.class);
 			if (containingPackage != null) {

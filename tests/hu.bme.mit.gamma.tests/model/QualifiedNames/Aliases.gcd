@@ -1,0 +1,26 @@
+package aliases
+
+import "Lib1/Interfaces.gcd" // Not aliased: qualified by the package name (~lib1::member)
+import "Lib3/Interfaces.gcd" as other // Same package name (lib1) as the previous import
+import "Lib2/Interfaces.gcd" as l2 // Aliased: qualified only by the alias (~l2::member), not by lib2
+
+// Import aliases qualify the members of the imported packages instead of the package names: ~alias::member or
+// global::alias::member (the two forms have the same meaning)
+
+statechart Aliases [
+	port Ping1 : provides ~lib1::Ping
+	port Ping2 : provides global::l2::Ping
+	port Ping3 : provides ~other::Ping
+] {
+	var color1 : ~lib1::Color := ~lib1::Color::GREEN
+	var color2 : ~l2::Color := global::l2::Color::BLUE
+	var color3 : ~other::Color := ~other::Color::YELLOW
+	var value : integer := ~lib1::MAX + ~other::MAX + ~l2::twice(~l2::MAX)
+	region main {
+		initial Initial
+		state A
+	}
+	transition from Initial to A
+	transition from A to A when Ping1.start [color3 == ~other::Color::RED] /
+		raise Ping1.ping(value); raise Ping2.ping(~other::MAX); raise Ping3.ping(~lib1::MAX);
+}

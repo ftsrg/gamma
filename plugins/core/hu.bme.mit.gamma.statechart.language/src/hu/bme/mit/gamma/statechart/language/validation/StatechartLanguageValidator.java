@@ -59,6 +59,7 @@ import hu.bme.mit.gamma.statechart.interface_.Package;
 import hu.bme.mit.gamma.statechart.interface_.Port;
 import hu.bme.mit.gamma.statechart.interface_.TimeSpecification;
 import hu.bme.mit.gamma.statechart.language.scoping.PackageMemberScope;
+import hu.bme.mit.gamma.statechart.language.scoping.StateNodeScope;
 import hu.bme.mit.gamma.statechart.phase.MissionPhaseStateAnnotation;
 import hu.bme.mit.gamma.statechart.phase.VariableBinding;
 import hu.bme.mit.gamma.statechart.statechart.AnyPortEventReference;
@@ -76,6 +77,7 @@ import hu.bme.mit.gamma.statechart.statechart.Region;
 import hu.bme.mit.gamma.statechart.statechart.StateNode;
 import hu.bme.mit.gamma.statechart.statechart.StateReferenceExpression;
 import hu.bme.mit.gamma.statechart.statechart.StatechartDefinition;
+import hu.bme.mit.gamma.statechart.statechart.StatechartModelPackage;
 import hu.bme.mit.gamma.statechart.statechart.TimeoutDeclaration;
 import hu.bme.mit.gamma.statechart.statechart.Transition;
 import hu.bme.mit.gamma.statechart.util.StatechartModelValidator;
@@ -102,8 +104,8 @@ public class StatechartLanguageValidator extends AbstractStatechartLanguageValid
 	}
 	
 	@Check
-	public void checkStateNameUniqueness(StatechartDefinition statechart) {
-		handleValidationResultMessage(statechartModelValidator.checkStateNameUniqueness(statechart));
+	public void checkRegionNameUniqueness(StatechartDefinition statechart) {
+		handleValidationResultMessage(statechartModelValidator.checkRegionNameUniqueness(statechart));
 	}
 	
 	@Check
@@ -257,6 +259,52 @@ public class StatechartLanguageValidator extends AbstractStatechartLanguageValid
 	@Check
 	public void checkImports(Package _package) {
 		handleValidationResultMessage(statechartModelValidator.checkImports(_package));
+	}
+
+	@Check
+	public void checkStateNodeReferences(Transition transition) {
+		// Names and qualified names of state nodes (e.g., ~main::A::inner::B) referring to multiple state nodes
+		StatechartDefinition statechart = StatechartModelDerivedFeatures.getContainingStatechart(transition);
+		if (statechart == null) {
+			return;
+		}
+		List<StateNode> stateNodes = StatechartModelDerivedFeatures.getAllStateNodesWithInherited(statechart);
+		for (EReference reference : List.of(StatechartModelPackage.Literals.TRANSITION__SOURCE_STATE,
+				StatechartModelPackage.Literals.TRANSITION__TARGET_STATE)) {
+			if (!(transition.eGet(reference) instanceof StateNode stateNode) || stateNode.eIsProxy()) {
+				continue;
+			}
+			List<INode> nodes = NodeModelUtils.findNodesForFeature(transition, reference);
+			if (nodes.size() != 1) {
+				continue;
+			}
+			String text = NodeModelUtils.getTokenText(nodes.get(0));
+			String name = text;
+			if (name.startsWith(GammaQualifiedNameConverter.PREFIX)) {
+				name = name.substring(GammaQualifiedNameConverter.PREFIX.length());
+			}
+			else if (name.startsWith(GammaQualifiedNameConverter.GLOBAL_PREFIX)) {
+				name = name.substring(GammaQualifiedNameConverter.GLOBAL_PREFIX.length());
+			}
+			List<String> segments = new ArrayList<String>();
+			for (String segment : name.split(GammaQualifiedNameConverter.DELIMITER)) {
+				segments.add(segment.startsWith("^") ? segment.substring(1) : segment);
+			}
+			List<StateNode> matches = StateNodeScope.getMatches(stateNodes, segments);
+			if (matches.size() <= 1) {
+				continue;
+			}
+			String qualifiedName = StateNodeScope.getQualifiedName(
+					StateNodeScope.getShortestUniquePath(stateNode, stateNodes));
+			if (segments.size() == 1) {
+				warning("'" + text + "' is the name of multiple state nodes, the one referred to by " + qualifiedName +
+					" is referenced; consider using this qualified name", reference);
+			}
+			else {
+				error("'" + text + "' refers to multiple state nodes; use a longer qualified name, e.g., " +
+					StatechartModelDerivedFeatures.getQualifiedStateNodeName(stateNode), reference);
+			}
+		}
 	}
 
 	@Check

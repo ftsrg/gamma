@@ -22,8 +22,8 @@ import org.eclipse.xtext.nodemodel.INode;
 
 /**
  * Value converters of the Gamma languages: in addition to the terminal converters, the segments of possibly
- * qualified names (~package::member or global::package::member, see GammaQualifiedNameConverter) are converted
- * like IDs, e.g., keywords are escaped by '^'.
+ * qualified names (~package::member or global::package::member, and ~region::node, see
+ * GammaQualifiedNameConverter) are converted like IDs, e.g., keywords are escaped by '^'.
  */
 public class GammaValueConverterService extends Ecore2XtextTerminalConverters {
 
@@ -35,6 +35,12 @@ public class GammaValueConverterService extends Ecore2XtextTerminalConverters {
 			possiblyQualifiedNameValueConverter = new PossiblyQualifiedNameValueConverter(ID());
 		}
 		return possiblyQualifiedNameValueConverter;
+	}
+
+	// Qualified names of state nodes (~region::node), ignored in grammars without state nodes
+	@ValueConverter(rule = "PossiblyQualifiedStateNodeName")
+	public IValueConverter<String> PossiblyQualifiedStateNodeName() {
+		return PossiblyQualifiedName();
 	}
 
 	public static class PossiblyQualifiedNameValueConverter implements IValueConverter<String> {

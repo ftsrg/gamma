@@ -329,9 +329,17 @@ Transition returns Transition:
 	(annotations+=TransitionAnnotation)*
 	(override?='override')? // Overrides the inherited transitions with the same source, trigger and guard
 	'transition' ('(' priority=INTEGER ')')?
-	'from' sourceState=[StateNode] 'to' targetState=[StateNode]
+	'from' sourceState=[StateNode|PossiblyQualifiedStateNodeName] 'to' targetState=[StateNode|PossiblyQualifiedStateNodeName]
 	('when' trigger=Trigger)?
 	TransitionGuardAndEffects
+;
+
+// State nodes can be referred to by their names or by their qualified names, i.e., the names of their containing
+// regions and states (without whitespace) like the qualified names of package members: ~region::node or
+// global::region::node (the two forms have the same meaning), e.g., ~main::A or ~main::A::inner::B, which can omit
+// the outermost regions and states, e.g., ~inner::B (if unambiguous; region names are unique in a statechart)
+PossiblyQualifiedStateNodeName hidden():
+	ID | ('~' | 'global' '::') ID ('::' ID)+
 ;
 
 // Common parts of transitions

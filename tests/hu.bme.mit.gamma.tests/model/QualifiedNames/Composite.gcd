@@ -1,0 +1,22 @@
+package qualifiednames
+
+import "Lib1/Interfaces.gcd"
+import "Lib2/Interfaces.gcd"
+import "Lib1/Component.gcd"
+import "Lib2/Component.gcd"
+import "Statechart.gcd"
+
+// Same-named components of imported packages are referenced by qualified names: ~package::member or
+// global::package::member (the two forms have the same meaning)
+
+cascade QualifiedNamesComposite [
+	port Ping1 : provides ~lib1::Ping
+	port Ping2 : provides ~lib2::Ping
+] {
+	component c1 : ~lib1::Component
+	component c2 : global::lib2::Component
+	component q : QualifiedNames
+
+	bind Ping1 -> c1.Ping
+	bind Ping2 -> c2.Ping
+}

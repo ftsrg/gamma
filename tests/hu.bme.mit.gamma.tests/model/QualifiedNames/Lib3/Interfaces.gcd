@@ -1,0 +1,15 @@
+package lib1
+
+// The same package name as in Lib1/Interfaces.gcd: the two packages can be distinguished only by import aliases
+// (see ../Aliases.gcd)
+
+const MAX : integer := 30
+
+type Color : enum {
+	YELLOW, RED
+}
+
+interface Ping {
+	out event ping(value : integer)
+	in event start
+}

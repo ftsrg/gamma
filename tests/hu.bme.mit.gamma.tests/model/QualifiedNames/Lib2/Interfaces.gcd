@@ -1,0 +1,24 @@
+package lib2
+
+// Members with the same names as in Lib1/Interfaces.gcd, referenced by qualified names in ../Statechart.gcd
+
+const MAX : integer := 20
+
+lambda twice(x : integer) : integer := x + x
+
+type Color : enum {
+	BLUE, RED
+}
+
+type Rec : record {
+	c : integer
+}
+
+interface Ping {
+	out event ping(value : integer)
+	in event start
+}
+
+interface Base {
+	out event base
+}

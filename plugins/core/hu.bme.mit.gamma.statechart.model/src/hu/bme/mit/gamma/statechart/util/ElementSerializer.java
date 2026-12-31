@@ -54,7 +54,9 @@ public class ElementSerializer {
 	}
 	
 	public String serializeSourceAndTrigger(AbstractTransition transition) {
-		String source = "from " + StatechartModelDerivedFeatures.getSourceNode(transition).getName();
+		// State nodes are identified by their qualified names (states with the same name are allowed in different regions)
+		String source = "from " + StatechartModelDerivedFeatures.getQualifiedStateNodeName(
+				StatechartModelDerivedFeatures.getSourceNode(transition));
 		Trigger trigger = transition.getTrigger();
 		String string = source + serialize(trigger);
 		
@@ -62,8 +64,11 @@ public class ElementSerializer {
 	}
 	
 	public String serializeSourceAndTargetAndTrigger(AbstractTransition transition) {
-		String source = "from " + StatechartModelDerivedFeatures.getSourceNode(transition).getName();
-		String target = " to " + StatechartModelDerivedFeatures.getTargetNode(transition).getName();
+		// State nodes are identified by their qualified names (states with the same name are allowed in different regions)
+		String source = "from " + StatechartModelDerivedFeatures.getQualifiedStateNodeName(
+				StatechartModelDerivedFeatures.getSourceNode(transition));
+		String target = " to " + StatechartModelDerivedFeatures.getQualifiedStateNodeName(
+				StatechartModelDerivedFeatures.getTargetNode(transition));
 		Trigger trigger = transition.getTrigger();
 		String string = source + target + serialize(trigger);
 		

@@ -1,0 +1,27 @@
+package lib1
+
+// Members with the same names as in Lib2/Interfaces.gcd, referenced by qualified names in ../Statechart.gcd
+
+const MAX : integer := 10
+
+const ^global : integer := 3 // Escaped keyword
+
+lambda twice(x : integer) : integer := 2 * x
+
+type Color : enum {
+	RED, GREEN
+}
+
+type Rec : record {
+	a : integer,
+	b : boolean
+}
+
+interface Ping {
+	out event ping(value : integer)
+	in event start
+}
+
+interface Base {
+	out event base
+}

@@ -22,8 +22,8 @@ import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
@@ -3999,6 +3999,27 @@ public class StatechartModelDerivedFeatures extends ActionModelDerivedFeatures {
 		return hasDeepHistoryAbove(region) || 
 			region.getStateNodes().stream().anyMatch(it -> it instanceof ShallowHistoryState) || 
 			region.getStateNodes().stream().anyMatch(it -> it instanceof DeepHistoryState);
+	}
+	
+	/**
+	 * Returns the path of the given state node: the names of its containing regions and states starting from the
+	 * outermost region, and its own name, e.g., [main, A, inner, B].
+	 */
+	public static List<String> getStatePath(StateNode stateNode) {
+		LinkedList<String> path = new LinkedList<String>();
+		EObject object = stateNode;
+		while (object instanceof NamedElement namedElement && !(object instanceof Component)) {
+			path.addFirst(namedElement.getName());
+			object = object.eContainer();
+		}
+		return path;
+	}
+	
+	/**
+	 * Returns the fully qualified name of the given state node as in the language, e.g., ~main::A::inner::B.
+	 */
+	public static String getQualifiedStateNodeName(StateNode stateNode) {
+		return "~" + String.join("::", getStatePath(stateNode));
 	}
 	
 	public static String getFullContainmentHierarchy(StateNode state) {

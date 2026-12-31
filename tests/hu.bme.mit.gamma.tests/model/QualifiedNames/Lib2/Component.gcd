@@ -1,0 +1,17 @@
+package lib2
+
+import "Lib2/Interfaces.gcd"
+
+// Same-named members of a package declared in multiple files
+
+statechart Component [
+	port Ping : provides Ping
+] {
+	var color : Color := Color::RED
+	region main {
+		initial Initial
+		state A
+	}
+	transition from Initial to A
+	transition from A to A when Ping.start / raise Ping.ping(twice(MAX));
+}

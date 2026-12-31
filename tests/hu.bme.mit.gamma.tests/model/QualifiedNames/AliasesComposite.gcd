@@ -1,0 +1,19 @@
+package aliases
+
+import "Lib1/Interfaces.gcd" as i1
+import "Lib2/Interfaces.gcd" as i2
+import "Lib1/Component.gcd" as c1
+import "Lib2/Component.gcd" as c2
+
+// Import aliases distinguish the same-named components of the imported packages
+
+cascade AliasesComposite [
+	port Ping1 : provides ~i1::Ping
+	port Ping2 : provides ~i2::Ping
+] {
+	component a : ~c1::Component
+	component b : global::c2::Component
+
+	bind Ping1 -> a.Ping
+	bind Ping2 -> b.Ping
+}

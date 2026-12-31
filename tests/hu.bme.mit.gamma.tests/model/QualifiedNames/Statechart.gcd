@@ -1,0 +1,28 @@
+package qualifiednames
+
+import "Lib1/Interfaces.gcd"
+import "Lib2/Interfaces.gcd"
+import "Pong.gcd"
+
+// Same-named members of imported packages are referenced by qualified names: ~package::member or
+// global::package::member (the two forms have the same meaning)
+
+statechart QualifiedNames [
+	port Ping1 : provides ~lib1::Ping
+	port Ping2 : provides global::lib2::Ping
+	port Pong : provides Pong
+] {
+	var color1 : ~lib1::Color := ~lib1::Color::RED
+	var color2 : global::lib2::Color := global::lib2::Color::BLUE
+	var rec1 : ~lib1::Rec := #~lib1::Rec{a := ~lib1::MAX, b := true}
+	var rec2 : global::lib2::Rec := #global::lib2::Rec{c := global::lib2::MAX}
+	var value : integer := ~lib1::twice(~lib2::MAX) + global::lib2::twice(1) + ~lib1::^global
+	region main {
+		initial Initial
+		state A
+	}
+	transition from Initial to A
+	transition from A to A when Ping1.start [color1 == ~lib1::Color::GREEN] /
+		raise Ping1.ping(~lib1::MAX + value); raise Ping2.ping(rec2.c); color2 := ~lib2::Color::RED;
+	transition from A to A when Ping2.start [rec1.b] / raise Pong.base;
+}
